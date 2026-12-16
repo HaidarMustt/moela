@@ -1,7 +1,7 @@
-from flask import Flask
+from flask import Flask, render_template
 
 from config import Config
-from  .extensions import csrf, db, migrate
+from .extensions import csrf, db, login_manager, migrate
 
 
 def create_app(config_class=Config):
@@ -11,10 +11,30 @@ def create_app(config_class=Config):
     db.init_app(app)
     migrate.init_app(app, db)
     csrf.init_app(app)
+    login_manager.init_app(app)
 
     from . import models  # noqa: F401  supaya Flask-Migrate tahu semua tabel
 
+    @login_manager.user_loader
+    def load_user(user_id):
+        # Dipanggil Flask-Login tiap request untuk mengambil pengguna yang sedang masuk
+        return db.session.get(models.User, int(user_id))
+
     from .public import bp as public_bp
+    from .auth import bp as auth_bp
+    from .admin import bp as admin_bp
+    from .staf import bp as staf_bp
     app.register_blueprint(public_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp, url_prefix="/admin")
+    app.register_blueprint(staf_bp, url_prefix="/staf")
+
+    @app.errorhandler(403)
+    def dilarang(e):
+        return render_template("errors/403.html"), 403
+
+    @app.errorhandler(404)
+    def tidak_ada(e):
+        return render_template("errors/404.html"), 404
 
     return app

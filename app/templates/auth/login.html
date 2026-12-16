@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Masuk · Moela{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-column flex-lg-row gap-3 p-3 min-vh-100">
+  <section class="foil stiker flex-lg-grow-1 p-4 p-lg-5 d-flex flex-column justify-content-between" style="--c1: #e17625; --c2: #9a73b8; --c3: #6f533e; min-height: 280px;">
+    <a href="{{ url_for('public.index') }}" class="logo text-reset text-decoration-none">MOELA</a>
+    <div>
+      <p class="kicker mb-2">Ruang operasional</p>
+      <p class="display-5 fw-semibold lh-1 mb-0">Catat dengan teliti.<br>Terbitkan dengan yakin.</p>
+    </div>
+  </section>
+
+  <section class="card flex-lg-grow-1 d-flex align-items-center justify-content-center p-4">
+    <form method="post" novalidate class="w-100" style="max-width: 380px;">
+      {{ form.hidden_tag() }}
+      <h1 class="h2 fw-semibold mb-1">Masuk</h1>
+      <p class="text-secondary mb-4">Untuk Admin dan Staf Moela. Konsumen tidak perlu akun.</p>
+
+      {% include "_flash.html" %}
+
+      <div class="mb-3">
+        {{ form.username.label(class="form-label") }}
+        {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), autocomplete="username", autofocus=true) }}
+        {% for e in form.username.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), autocomplete="current-password") }}
+        {% for e in form.password.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="form-check mb-4">
+        {{ form.remember(class="form-check-input") }}
+        {{ form.remember.label(class="form-check-label") }}
+      </div>
+      {{ form.submit(class="btn btn-primary w-100 py-2") }}
+      <p class="small text-secondary text-center mt-3 mb-0">Lupa kata sandi? Hubungi Admin untuk diatur ulang.</p>
+    </form>
+  </section>
+</div>
+{% endblock %}

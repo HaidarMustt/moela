@@ -1,0 +1,14 @@
+{% extends "internal.html" %}
+
+{% block title %}Ringkasan · Admin Moela{% endblock %}
+{% block nav %}
+  <a class="nav-link active" aria-current="page" href="{{ url_for('admin.index') }}">Ringkasan</a>
+{% endblock %}
+{% block kicker %}Admin{% endblock %}
+{% block heading %}Ringkasan{% endblock %}
+
+{% block content %}
+<div class="card p-4">
+  <p class="mb-0">Halo, {{ current_user.full_name }}. Halaman verifikasi, lot, Passport, kebun, produk, dan pengguna kita isi di tahap berikutnya.</p>
+</div>
+{% endblock %}

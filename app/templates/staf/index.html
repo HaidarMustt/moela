@@ -1,0 +1,14 @@
+{% extends "internal.html" %}
+
+{% block title %}Beranda · Staf Moela{% endblock %}
+{% block nav %}
+  <a class="nav-link active" aria-current="page" href="{{ url_for('staf.index') }}">Beranda</a>
+{% endblock %}
+{% block kicker %}Staf · {{ current_user.division.value|title }}{% endblock %}
+{% block heading %}Beranda{% endblock %}
+
+{% block content %}
+<div class="card p-4">
+  <p class="mb-0">Halo, {{ current_user.full_name }}. Form pencatatan untuk divisimu kita isi di Tahap 5.</p>
+</div>
+{% endblock %}

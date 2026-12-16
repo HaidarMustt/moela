@@ -137,3 +137,43 @@
   border-radius: 50%;
   border: 1px solid rgba(43, 47, 94, 0.3);
 }
+
+
+/* ---------- Ruang Admin dan Staf ---------- */
+.sidebar {
+  flex: none;
+}
+
+@media (min-width: 992px) {
+  .sidebar {
+    width: 240px;
+  }
+}
+
+.sidebar-stiker {
+  min-height: 96px;
+  border-radius: 14px;
+}
+
+.sidebar .nav-link {
+  border-radius: 12px;
+  color: var(--moela-navy);
+}
+
+.sidebar .nav-link.active {
+  background: var(--moela-navy);
+  color: #fff;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  background: var(--moela-navy);
+  color: #fff;
+}
