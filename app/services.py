@@ -258,3 +258,56 @@ def lot_cost(lot):
     sumber = proses.source_lot
     bagian = lot_cost(sumber) * Decimal(proses.input_kg) / Decimal(sumber.quantity_kg)
     return bagian + Decimal(proses.process_cost_idr or 0)
+
+
+
+# ---------- Data induk ----------
+
+def save_product(product, notes, user):
+    """Simpan produk baru atau perubahan produk. Catatan rasa dicek pakai kamus."""
+    from . import flavor
+    if user.role != Role.ADMIN:
+        raise ServiceError("Cuma Admin yang boleh mengelola produk.")
+    errors = flavor.validate_notes(notes)
+    if errors:
+        raise ServiceError(" ".join(errors))
+    product.flavor_notes = notes
+    db.session.add(product)
+    db.session.commit()
+    return product
+
+
+def save_user(target, admin, password=None):
+    """Simpan akun baru atau perubahan akun. Admin tidak punya divisi, Staf wajib punya."""
+    from .models import User
+    if admin.role != Role.ADMIN:
+        raise ServiceError("Cuma Admin yang boleh mengelola pengguna.")
+    if target.role == Role.STAF and target.division is None:
+        raise ServiceError("Staf harus punya divisi.")
+    if target.role == Role.ADMIN:
+        target.division = None
+    kembar = db.session.execute(
+        db.select(User).where(User.username == target.username, User.id != target.id)
+    ).scalar_one_or_none()
+    if kembar:
+        raise ServiceError(f"Nama pengguna '{target.username}' sudah dipakai.")
+    if target.id is None and not password:
+        raise ServiceError("Akun baru butuh kata sandi.")
+    if password:
+        if len(password) < 8:
+            raise ServiceError("Kata sandi minimal 8 karakter.")
+        target.set_password(password)
+    db.session.add(target)
+    db.session.commit()
+    return target
+
+
+def set_user_active(target, admin, active):
+    """Akun tidak dihapus, cuma dinonaktifkan supaya riwayat pencatatannya tetap ada."""
+    if admin.role != Role.ADMIN:
+        raise ServiceError("Cuma Admin yang boleh mengubah status akun.")
+    if target.id == admin.id and not active:
+        raise ServiceError("Kamu tidak bisa menonaktifkan akunmu sendiri.")
+    target.is_active = active
+    db.session.commit()
+    return target

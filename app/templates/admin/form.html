@@ -1,0 +1,22 @@
+{# Satu template untuk form sederhana (kebun, pengguna). Semua field ditampilkan berurutan. #}
+{% extends "internal.html" %}
+{% from "_macros.html" import field %}
+
+{% block title %}{{ judul }} · Admin Moela{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
+{% block kicker %}Data induk{% endblock %}
+{% block heading %}{{ judul }}{% endblock %}
+
+{% block content %}
+<form method="post" class="card p-4" novalidate style="max-width: 640px;">
+  {{ form.hidden_tag() }}
+  {% for f in form if f.type not in ("CSRFTokenField", "SubmitField") %}
+    {{ field(f) }}
+  {% endfor %}
+  {% if catatan %}<p class="small text-secondary">{{ catatan }}</p>{% endif %}
+  <div class="d-flex gap-2">
+    {{ form.submit(class="btn btn-primary") }}
+    <a class="btn btn-outline-primary" href="{{ kembali }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

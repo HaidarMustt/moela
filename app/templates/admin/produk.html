@@ -1,0 +1,32 @@
+{% extends "internal.html" %}
+
+{% block title %}Produk · Admin Moela{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
+{% block kicker %}Data induk{% endblock %}
+{% block heading %}Produk{% endblock %}
+
+{% block content %}
+<div class="mb-3"><a class="btn btn-primary" href="{{ url_for('admin.produk_form') }}">+ Tambah produk</a></div>
+<div class="row g-3">
+  {% for p in daftar %}
+    {% set warna = flavor.lot_colors(p.flavor_notes) if p.flavor_notes else ["#9a73b8", "#e5b40e", "#95b338"] %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card h-100 overflow-hidden">
+        <div class="foil" style="height: 110px; --c1: {{ warna[0] }}; --c2: {{ warna[1] }}; --c3: {{ warna[2] }};"></div>
+        <div class="p-4 d-flex flex-column gap-2">
+          <h2 class="h5 fw-semibold mb-0">{{ p.name }}</h2>
+          <div class="d-flex flex-wrap gap-3 small">
+            {% for n in flavor.describe(p.flavor_notes) %}
+              <span class="d-flex align-items-center gap-1"><span class="titik-rasa" style="background: {{ n.hex }}"></span>{{ n.id }} {{ n.pct }}%</span>
+            {% endfor %}
+          </div>
+          <p class="small text-secondary mb-2">{{ p.weight_g }} g · harga jual {{ p.price_idr|rupiah }}</p>
+          <div><a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.produk_form', product_id=p.id) }}">Ubah</a></div>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <p class="text-secondary">Belum ada produk.</p>
+  {% endfor %}
+</div>
+{% endblock %}

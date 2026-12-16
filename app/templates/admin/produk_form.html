@@ -1,0 +1,35 @@
+{% extends "internal.html" %}
+{% from "_macros.html" import field %}
+
+{% block title %}{{ judul }} · Admin Moela{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
+{% block kicker %}Data induk{% endblock %}
+{% block heading %}{{ judul }}{% endblock %}
+
+{% block content %}
+<form method="post" class="card p-4" novalidate style="max-width: 760px;">
+  {{ form.hidden_tag() }}
+  <div class="row">
+    {{ field(form.name, "col-md-6") }}
+    {{ field(form.weight_g, "col-md-3") }}
+    {{ field(form.price_idr, "col-md-3") }}
+    {{ field(form.description_id, "col-md-6") }}
+    {{ field(form.description_en, "col-md-6") }}
+  </div>
+
+  <h2 class="h6 fw-semibold mt-2">Catatan rasa</h2>
+  <p class="small text-secondary">Pilih 1 sampai 3 dari kamus, tidak boleh dobel, total porsi 100. Warna foil kemasan dan Passport diambil dari pilihan ini.</p>
+  {% for baris in form.notes %}
+    <div class="row g-2 mb-2">
+      <div class="col-8">{{ baris.slug(class="form-select", **{"aria-label": "Catatan rasa " ~ loop.index}) }}</div>
+      <div class="col-4"><div class="input-group">{{ baris.pct(class="form-control", inputmode="numeric", **{"aria-label": "Porsi " ~ loop.index}) }}<span class="input-group-text">%</span></div></div>
+    </div>
+  {% endfor %}
+  <p class="small text-secondary">Harga jual cuma tampil untuk Admin, tidak pernah masuk Passport.</p>
+
+  <div class="d-flex gap-2">
+    {{ form.submit(class="btn btn-primary") }}
+    <a class="btn btn-outline-primary" href="{{ url_for('admin.produk') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

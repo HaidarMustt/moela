@@ -126,3 +126,126 @@ def batal_lot(code):
     else:
         flash("Tulis alasan pembatalan.", "danger")
     return redirect(url_for("admin.lot_detail", code=code))
+
+
+
+# Data induk: kebun, produk, pengguna
+
+from app import flavor  # noqa: E402
+from app.models import Division, Farm, Product, User  # noqa: E402
+from .forms import AktifForm, KebunForm, PenggunaForm, ProdukForm  # noqa: E402
+
+
+# ---------- Kebun ----------
+
+@bp.route("/kebun")
+@role_required(Role.ADMIN)
+def kebun():
+    daftar = db.session.execute(db.select(Farm).order_by(Farm.region, Farm.name)).scalars().all()
+    return render_template("admin/kebun.html", daftar=daftar)
+
+
+@bp.route("/kebun/baru", methods=["GET", "POST"])
+@bp.route("/kebun/<int:farm_id>", methods=["GET", "POST"])
+@role_required(Role.ADMIN)
+def kebun_form(farm_id=None):
+    farm = db.session.get(Farm, farm_id) or abort(404) if farm_id else Farm()
+    form = KebunForm(obj=farm)
+    if form.validate_on_submit():
+        form.populate_obj(farm)  # salin isi form ke objek
+        db.session.add(farm)
+        db.session.commit()
+        flash(f"Kebun {farm.name} tersimpan.", "success")
+        return redirect(url_for("admin.kebun"))
+    return render_template("admin/form.html", form=form, judul="Ubah kebun" if farm_id else "Tambah kebun",
+                           kembali=url_for("admin.kebun"),
+                           catatan="Kita tidak menyimpan NIK atau nomor HP petani.")
+
+
+# ---------- Produk ----------
+
+@bp.route("/produk")
+@role_required(Role.ADMIN)
+def produk():
+    daftar = db.session.execute(db.select(Product).order_by(Product.name)).scalars().all()
+    return render_template("admin/produk.html", daftar=daftar, flavor=flavor)
+
+
+@bp.route("/produk/baru", methods=["GET", "POST"])
+@bp.route("/produk/<int:product_id>", methods=["GET", "POST"])
+@role_required(Role.ADMIN)
+def produk_form(product_id=None):
+    product = db.session.get(Product, product_id) or abort(404) if product_id else Product()
+    form = ProdukForm(obj=product)
+    if request.method == "GET" and product.flavor_notes:
+        for baris, n in zip(form.notes, product.flavor_notes):
+            baris.slug.data, baris.pct.data = n["slug"], n["pct"]
+    pilihan = [("", "Tidak dipakai")] + flavor.choices()
+    for baris in form.notes:
+        baris.slug.choices = pilihan
+
+    if form.validate_on_submit():
+        notes = [{"slug": b.slug.data, "pct": b.pct.data or 0} for b in form.notes if b.slug.data]
+        for nama in ("name", "weight_g", "price_idr", "description_id", "description_en"):
+            setattr(product, nama, getattr(form, nama).data)
+        try:
+            services.save_product(product, notes, current_user)
+        except ServiceError as e:
+            db.session.rollback()
+            flash(str(e), "danger")
+        else:
+            flash(f"Produk {product.name} tersimpan.", "success")
+            return redirect(url_for("admin.produk"))
+    return render_template("admin/produk_form.html", form=form, judul="Ubah produk" if product_id else "Tambah produk")
+
+
+# ---------- Pengguna ----------
+
+@bp.route("/pengguna")
+@role_required(Role.ADMIN)
+def pengguna():
+    daftar = db.session.execute(db.select(User).order_by(User.role, User.username)).scalars().all()
+    return render_template("admin/pengguna.html", daftar=daftar, aktif_form=AktifForm())
+
+
+@bp.route("/pengguna/baru", methods=["GET", "POST"])
+@bp.route("/pengguna/<int:user_id>", methods=["GET", "POST"])
+@role_required(Role.ADMIN)
+def pengguna_form(user_id=None):
+    target = db.session.get(User, user_id) or abort(404) if user_id else User()
+    form = PenggunaForm(obj=target)
+    if request.method == "GET" and user_id:
+        form.role.data = target.role.value
+        form.division.data = target.division.value if target.division else ""
+
+    if form.validate_on_submit():
+        target.username = form.username.data.strip()
+        target.full_name = form.full_name.data.strip()
+        target.role = Role[form.role.data]
+        target.division = Division[form.division.data] if form.division.data else None
+        try:
+            services.save_user(target, current_user, password=form.password.data or None)
+        except ServiceError as e:
+            db.session.rollback()
+            flash(str(e), "danger")
+        else:
+            flash(f"Akun {target.username} tersimpan.", "success")
+            return redirect(url_for("admin.pengguna"))
+    catatan = ("Kosongkan kata sandi kalau tidak ingin mengubahnya." if user_id
+               else "Berikan kata sandi awal ke orangnya langsung, jangan lewat grup.")
+    return render_template("admin/form.html", form=form, judul="Ubah pengguna" if user_id else "Tambah pengguna",
+                           kembali=url_for("admin.pengguna"), catatan=catatan)
+
+
+@bp.route("/pengguna/<int:user_id>/status", methods=["POST"])
+@role_required(Role.ADMIN)
+def pengguna_status(user_id):
+    target = db.session.get(User, user_id) or abort(404)
+    if AktifForm().validate_on_submit():
+        try:
+            services.set_user_active(target, current_user, not target.is_active)
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash(f"Akun {target.username} sekarang {'aktif' if target.is_active else 'nonaktif'}.", "success")
+    return redirect(url_for("admin.pengguna"))

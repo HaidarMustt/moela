@@ -2,3 +2,8 @@
 <a class="nav-link {{ 'active' if aktif == 'admin.index' }}" href="{{ url_for('admin.index') }}">Ringkasan</a>
 <a class="nav-link {{ 'active' if aktif == 'admin.verifikasi' }}" href="{{ url_for('admin.verifikasi') }}">Verifikasi</a>
 <a class="nav-link {{ 'active' if aktif in ('admin.lots', 'admin.lot_detail') }}" href="{{ url_for('admin.lots') }}">Lot dan proses</a>
+
+<span class="kicker text-secondary px-3 pt-3">Data induk</span>
+<a class="nav-link {{ 'active' if aktif in ('admin.kebun', 'admin.kebun_form') }}" href="{{ url_for('admin.kebun') }}">Kebun</a>
+<a class="nav-link {{ 'active' if aktif in ('admin.produk', 'admin.produk_form') }}" href="{{ url_for('admin.produk') }}">Produk</a>
+<a class="nav-link {{ 'active' if aktif in ('admin.pengguna', 'admin.pengguna_form') }}" href="{{ url_for('admin.pengguna') }}">Pengguna</a>

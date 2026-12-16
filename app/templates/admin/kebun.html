@@ -1,0 +1,28 @@
+{% extends "internal.html" %}
+
+{% block title %}Kebun · Admin Moela{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
+{% block kicker %}Data induk{% endblock %}
+{% block heading %}Kebun petani mitra{% endblock %}
+
+{% block content %}
+<div class="mb-3"><a class="btn btn-primary" href="{{ url_for('admin.kebun_form') }}">+ Tambah kebun</a></div>
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr class="kicker text-secondary"><th>Kebun</th><th>Petani</th><th>Kelompok tani</th><th>Wilayah</th><th>Ketinggian</th><th></th></tr></thead>
+      <tbody>
+        {% for f in daftar %}
+          <tr>
+            <td>{{ f.name }}</td><td>{{ f.farmer_name }}</td><td>{{ f.group_name or "-" }}</td><td>{{ f.region }}</td>
+            <td>{% if f.altitude_min %}{{ f.altitude_min }}–{{ f.altitude_max or f.altitude_min }} mdpl{% else %}-{% endif %}</td>
+            <td class="text-end"><a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.kebun_form', farm_id=f.id) }}">Ubah</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-secondary">Belum ada kebun.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
