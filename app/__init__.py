@@ -12,6 +12,8 @@ def create_app(config_class=Config):
     migrate.init_app(app, db)
     csrf.init_app(app)
 
+    from . import models  # noqa: F401  supaya Flask-Migrate tahu semua tabel
+
     from .public import bp as public_bp
     app.register_blueprint(public_bp)
 
