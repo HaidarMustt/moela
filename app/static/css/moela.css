@@ -1,0 +1,139 @@
+/* ==========================================================
+   Tema Moela · Hologram Segel
+   Stiker foil pastel, pola guilloche, tinta navy.
+   ========================================================== */
+
+:root {
+  --moela-navy: #2b2f5e;
+  --moela-bg: #eceef3;
+  --moela-line: #dfe2ea;
+  --moela-muted: #5d6078;
+  --foil-biru: #bfe9f4;
+  --foil-ungu: #ddd0f7;
+  --foil-hijau: #c9f2dd;
+
+  /* Bootstrap pakai warna dan font kita */
+  --bs-body-font-family: "Inter Tight", Inter, system-ui, sans-serif;
+  --bs-body-color: var(--moela-navy);
+  --bs-body-bg: var(--moela-bg);
+  --bs-border-color: var(--moela-line);
+  --bs-link-color-rgb: 43, 47, 94;
+  --bs-link-hover-color-rgb: 29, 27, 25;
+}
+
+.font-mono {
+  font-family: "DM Mono", ui-monospace, monospace;
+}
+
+.kicker {
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.logo {
+  font-weight: 600;
+  letter-spacing: 0.32em;
+}
+
+/* Tombol utama warna navy */
+.btn-primary {
+  --bs-btn-bg: var(--moela-navy);
+  --bs-btn-border-color: var(--moela-navy);
+  --bs-btn-hover-bg: #1f2246;
+  --bs-btn-hover-border-color: #1f2246;
+  --bs-btn-active-bg: #181a38;
+  --bs-btn-active-border-color: #181a38;
+}
+
+.btn {
+  border-radius: 999px;
+  padding-inline: 1.1rem;
+}
+
+.card {
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(30, 30, 60, 0.06), 0 10px 28px rgba(30, 30, 60, 0.07);
+}
+
+/* ---------- Foil hologram ----------
+   Warna lot dikirim lewat --c1, --c2, --c3 dari template, contoh:
+   <div class="foil" style="--c1: #c2413b; --c2: #5a3424; --c3: #9c5a2c">
+*/
+.foil {
+  --c1: #c2413b;
+  --c2: #e2a24f;
+  --c3: #a77bc0;
+  position: relative;
+  overflow: hidden;
+  color: var(--moela-navy);
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.2) 0 2px, rgba(255, 255, 255, 0) 2px 7px),
+    radial-gradient(120% 80% at 20% 15%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--c1) 55%, white) 0%,
+      var(--foil-biru) 20%,
+      color-mix(in srgb, var(--c2) 55%, white) 38%,
+      var(--foil-ungu) 55%,
+      color-mix(in srgb, var(--c3) 55%, white) 72%,
+      var(--foil-hijau) 88%,
+      color-mix(in srgb, var(--c1) 55%, white) 100%);
+  background-size: 100% 100%, 100% 100%, 240% 240%;
+  animation: foil-geser 9s ease-in-out infinite alternate;
+}
+
+/* Pola guilloche: lingkaran tipis berulang dari dua titik, jadi saling silang */
+.foil::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-radial-gradient(circle at 20% 30%, rgba(43, 47, 94, 0.13) 0 1px, transparent 1px 9px),
+    repeating-radial-gradient(circle at 80% 70%, rgba(43, 47, 94, 0.10) 0 1px, transparent 1px 11px);
+}
+
+/* Isi di dalam foil harus di atas pola */
+.foil > * {
+  position: relative;
+}
+
+@keyframes foil-geser {
+  from { background-position: 0 0, 0 0, 0% 40%; }
+  to { background-position: 0 0, 0 0, 100% 60%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foil { animation: none; }
+}
+
+/* Stiker: foil dengan sudut membulat dan bayangan */
+.stiker {
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(30, 30, 60, 0.1), 0 16px 40px rgba(30, 30, 60, 0.16);
+}
+
+/* Label status yang sudah sah (Terverifikasi, Terbit, Aktif) */
+.badge-foil {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #1f5a34;
+  background: linear-gradient(120deg, var(--foil-hijau), var(--foil-biru) 45%, var(--foil-ungu));
+  box-shadow: inset 0 0 0 1px rgba(31, 90, 52, 0.16);
+}
+
+/* Titik warna catatan rasa */
+.titik-rasa {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(43, 47, 94, 0.3);
+}

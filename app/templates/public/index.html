@@ -1,0 +1,42 @@
+{% extends "base.html" %} {% block title %}Moela · Coffee Passport{% endblock %}
+{% block content %}
+<div class="row g-4 align-items-center py-4">
+  <div class="col-lg-6">
+    <p class="kicker mb-2">Coffee Passport · Rekam jejak batch</p>
+    <h1 class="display-4 fw-semibold lh-1 mb-3">
+      Setiap kantong punya ceritanya sendiri.
+    </h1>
+    <p class="text-secondary mb-0">
+      Halaman ini cuma untuk mengecek tema. Isinya kita ganti di tahap-tahap
+      berikutnya.
+    </p>
+  </div>
+
+  <div class="col-lg-6 d-flex justify-content-center">
+    <div
+      class="foil stiker p-4 d-flex flex-column"
+      style="--c1: {{ colors[0] }}; --c2: {{ colors[1] }}; --c3: {{ colors[2] }}; width: 280px; height: 420px;"
+    >
+      <span class="logo small">MOELA</span>
+      <div class="mt-auto">
+        <p class="kicker mb-1">Gayo · Aceh · Natural</p>
+        <p class="fs-1 fw-semibold lh-1 mb-2">Gayo<br />Natural</p>
+        <span class="badge-foil mb-3">Rekam batch terverifikasi</span>
+        <p class="font-mono small mb-0">PKG-2026-001</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4 mt-2">
+  <p class="kicker mb-3">Catatan rasa contoh</p>
+  <div class="d-flex flex-wrap gap-4">
+    {% for n in notes %}
+    <span class="d-flex align-items-center gap-2">
+      <span class="titik-rasa" style="background: {{ n.hex }}"></span>
+      {{ n.id }} <span class="font-mono text-secondary">{{ n.pct }}%</span>
+    </span>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
