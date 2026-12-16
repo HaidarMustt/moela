@@ -172,12 +172,24 @@ def process_of(lot):
 
 # ---------- Verifikasi dan pembatalan ----------
 
-def verify_lot(lot, admin, process_cost_idr=None):
-    """Admin memverifikasi lot DRAFT. Untuk lot hasil proses, biaya proses wajib diisi."""
+def verify_lot(lot, admin, process_cost_idr=None, receipt_prices=None):
+    """Admin memverifikasi lot DRAFT.
+    - Lot CHERRY: tiap setoran wajib punya harga per kg. Harga bisa dikirim
+      lewat receipt_prices = {id_setoran: harga}.
+    - Lot hasil proses: biaya proses wajib diisi (boleh 0)."""
     if admin.role != Role.ADMIN:
         raise ServiceError("Cuma Admin yang boleh memverifikasi lot.")
     if lot.status != LotStatus.DRAFT:
         raise ServiceError(f"Lot {lot.code} tidak berstatus DRAFT.")
+
+    if lot.lot_type == LotType.CHERRY:
+        receipt_prices = receipt_prices or {}
+        for r in lot.receipts:
+            harga = receipt_prices.get(r.id, r.price_per_kg_idr)
+            if harga is None or int(harga) < 0:
+                db.session.rollback()
+                raise ServiceError("Isi harga per kg untuk semua setoran sebelum memverifikasi.")
+            r.price_per_kg_idr = int(harga)
 
     proses = process_of(lot)
     if proses is not None:

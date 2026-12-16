@@ -1,0 +1,4 @@
+{% set aktif = request.endpoint %}
+<a class="nav-link {{ 'active' if aktif == 'admin.index' }}" href="{{ url_for('admin.index') }}">Ringkasan</a>
+<a class="nav-link {{ 'active' if aktif == 'admin.verifikasi' }}" href="{{ url_for('admin.verifikasi') }}">Verifikasi</a>
+<a class="nav-link {{ 'active' if aktif in ('admin.lots', 'admin.lot_detail') }}" href="{{ url_for('admin.lots') }}">Lot dan proses</a>

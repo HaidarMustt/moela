@@ -1,14 +1,31 @@
 {% extends "internal.html" %}
+{% from "_macros.html" import jenis_lot %}
 
 {% block title %}Ringkasan · Admin Moela{% endblock %}
-{% block nav %}
-  <a class="nav-link active" aria-current="page" href="{{ url_for('admin.index') }}">Ringkasan</a>
-{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
 {% block kicker %}Admin{% endblock %}
 {% block heading %}Ringkasan{% endblock %}
 
 {% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <a class="foil stiker p-4 d-block text-decoration-none h-100" href="{{ url_for('admin.verifikasi') }}" style="--c1: #e5b40e; --c2: #bd3931; --c3: #9a73b8;">
+      <p class="kicker mb-1">Menunggu verifikasi</p>
+      <p class="display-5 fw-semibold lh-1 mb-0">{{ angka.draft }}</p>
+    </a>
+  </div>
+  <div class="col-md-4"><div class="card p-4 h-100"><p class="kicker text-secondary mb-1">Lot terverifikasi</p><p class="display-5 fw-semibold lh-1 mb-0">{{ angka.verified }}</p></div></div>
+  <div class="col-md-4"><div class="card p-4 h-100"><p class="kicker text-secondary mb-1">Lot kemasan siap terbit</p><p class="display-5 fw-semibold lh-1 mb-0">{{ angka.kemasan }}</p></div></div>
+</div>
+
 <div class="card p-4">
-  <p class="mb-0">Halo, {{ current_user.full_name }}. Halaman verifikasi, lot, Passport, kebun, produk, dan pengguna kita isi di tahap berikutnya.</p>
+  <h2 class="h5 fw-semibold">Draft paling lama</h2>
+  {% for lot in terbaru %}
+    <a class="d-flex justify-content-between py-2 border-top text-decoration-none" href="{{ url_for('admin.lot_detail', code=lot.code) }}">
+      <span class="font-mono">{{ lot.code }}</span><span>{{ jenis_lot(lot.lot_type) }} · {{ lot.quantity_kg }} kg · {{ lot.creator.full_name }}</span>
+    </a>
+  {% else %}
+    <p class="text-secondary mb-0">Semua lot sudah diperiksa.</p>
+  {% endfor %}
 </div>
 {% endblock %}

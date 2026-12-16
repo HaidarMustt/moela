@@ -1,0 +1,122 @@
+{% extends "internal.html" %}
+{% from "_macros.html" import status_lot, jenis_lot, field %}
+
+{% block title %}{{ lot.code }} · Admin Moela{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
+{% block kicker %}{{ jenis_lot(lot.lot_type) }}{% endblock %}
+{% block heading %}<span class="font-mono">{{ lot.code }}</span> {{ status_lot(lot.status) }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7 d-flex flex-column gap-3">
+    <div class="card p-4">
+      <dl class="row mb-0">
+        <dt class="col-5 text-secondary fw-normal">Berat</dt><dd class="col-7">{{ lot.quantity_kg }} kg</dd>
+        {% if lot.status.value == "VERIFIED" %}<dt class="col-5 text-secondary fw-normal">Stok tersedia</dt><dd class="col-7">{{ tersedia }} kg</dd>{% endif %}
+        {% if lot.package_count %}<dt class="col-5 text-secondary fw-normal">Jumlah kemasan</dt><dd class="col-7">{{ lot.package_count }} · {{ lot.product.name }}</dd>{% endif %}
+        <dt class="col-5 text-secondary fw-normal">Dicatat oleh</dt><dd class="col-7">{{ lot.creator.full_name }}</dd>
+        {% if lot.verifier %}<dt class="col-5 text-secondary fw-normal">Diverifikasi oleh</dt><dd class="col-7">{{ lot.verifier.full_name }}</dd>{% endif %}
+        {% if lot.cancel_reason %}<dt class="col-5 text-secondary fw-normal">Alasan batal</dt><dd class="col-7">{{ lot.cancel_reason }}</dd>{% endif %}
+      </dl>
+    </div>
+
+    {% if lot.status.value == "DRAFT" %}
+    {# ---------- Form verifikasi ---------- #}
+    <form method="post" action="{{ url_for('admin.verifikasi_lot', code=lot.code) }}" class="card p-4" novalidate>
+      {{ form.hidden_tag() }}
+      <h2 class="h5 fw-semibold">Verifikasi</h2>
+      {% if lot.receipts %}
+        <p class="small text-secondary">Isi harga beli per kg untuk tiap setoran. Harga ini cuma terlihat oleh Admin.</p>
+        <table class="table align-middle">
+          <thead><tr class="kicker text-secondary"><th>Kebun</th><th class="text-end">Berat</th><th style="width: 180px;">Harga per kg (Rp)</th></tr></thead>
+          <tbody>
+            {% for r in lot.receipts %}
+              <tr>
+                <td>{{ r.farm.name }}<br><span class="small text-secondary">{{ r.farm.farmer_name }} · {{ r.farm.group_name or "" }}</span></td>
+                <td class="text-end">{{ r.quantity_kg }} kg</td>
+                <td><input class="form-control" name="harga-{{ r.id }}" inputmode="numeric" value="{{ r.price_per_kg_idr or '' }}" aria-label="Harga per kg {{ r.farm.name }}"></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div style="max-width: 260px;">{{ field(form.process_cost_idr) }}</div>
+        <p class="small text-secondary">Biaya tenaga, listrik, bahan kemasan, dan lain-lain untuk proses ini. Isi 0 kalau tidak ada.</p>
+      {% endif %}
+      <div>{{ form.submit(class="btn btn-primary") }}</div>
+    </form>
+    {% elif biaya %}
+    {# ---------- Biaya (rahasia, cuma Admin) ---------- #}
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Biaya lot</h2>
+      <dl class="row mb-0">
+        <dt class="col-6 text-secondary fw-normal">Total biaya</dt><dd class="col-6 text-end">{{ biaya.total|rupiah }}</dd>
+        <dt class="col-6 text-secondary fw-normal">Biaya per kg</dt><dd class="col-6 text-end">{{ biaya.per_kg|rupiah }}</dd>
+        {% if biaya.per_kemasan is defined %}
+          <dt class="col-6 text-secondary fw-normal">HPP per kemasan</dt><dd class="col-6 text-end fw-semibold">{{ biaya.per_kemasan|rupiah }}</dd>
+          {% if biaya.harga_jual is defined %}
+            <dt class="col-6 text-secondary fw-normal">Harga jual</dt><dd class="col-6 text-end">{{ biaya.harga_jual|rupiah }}</dd>
+            <dt class="col-6 text-secondary fw-normal">Margin per kemasan</dt><dd class="col-6 text-end fw-semibold">{{ biaya.margin|rupiah }}</dd>
+          {% endif %}
+        {% endif %}
+      </dl>
+    </div>
+    {% endif %}
+
+    {% if lot.receipts and lot.status.value != "DRAFT" %}
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Setoran petani</h2>
+      <table class="table mb-0">
+        <thead><tr class="kicker text-secondary"><th>Kebun</th><th class="text-end">Berat</th><th class="text-end">Harga per kg</th></tr></thead>
+        <tbody>
+          {% for r in lot.receipts %}
+            <tr><td>{{ r.farm.name }}<br><span class="small text-secondary">{{ r.farm.farmer_name }}</span></td><td class="text-end">{{ r.quantity_kg }} kg</td><td class="text-end">{{ r.price_per_kg_idr|rupiah }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if proses %}
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Proses yang menghasilkan lot ini</h2>
+      <p class="mb-0"><span class="font-mono">{{ proses.code }}</span> · {{ proses.method or proses.process_type.value|title }} · {{ proses.input_kg }} kg masuk, {{ proses.output_kg }} kg keluar · {{ proses.process_date.strftime("%d %b %Y") }}
+        {% if proses.process_cost_idr is not none %} · biaya {{ proses.process_cost_idr|rupiah }}{% endif %}</p>
+      {% if proses.notes %}<p class="small text-secondary mt-2 mb-0">{{ proses.notes }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if dipakai %}
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Dipakai oleh</h2>
+      {% for p in dipakai %}
+        <p class="mb-1"><span class="font-mono">{{ p.code }}</span> → <a class="font-mono" href="{{ url_for('admin.lot_detail', code=p.output_lot.code) }}">{{ p.output_lot.code }}</a> · {{ p.input_kg }} kg {% if p.status.value == "CANCELLED" %}<span class="text-secondary">(dibatalkan)</span>{% endif %}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5 d-flex flex-column gap-3">
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Rantai lot</h2>
+      <ol class="list-unstyled mb-0">
+        {% for l in rantai %}
+          <li class="d-flex justify-content-between py-2 {{ 'border-top' if not loop.first }}">
+            <a class="font-mono" href="{{ url_for('admin.lot_detail', code=l.code) }}">{{ l.code }}</a><span>{{ jenis_lot(l.lot_type) }} {{ status_lot(l.status) }}</span>
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    {% if lot.status.value != "CANCELLED" %}
+    <form method="post" action="{{ url_for('admin.batal_lot', code=lot.code) }}" class="card p-4" novalidate>
+      {{ batal.hidden_tag() }}
+      <h2 class="h5 fw-semibold">Batalkan lot</h2>
+      <p class="small text-secondary">Lot terverifikasi cuma bisa dibatalkan kalau belum dipakai proses mana pun. Data tidak dihapus.</p>
+      {{ field(batal.reason) }}
+      {{ batal.submit(class="btn btn-outline-danger") }}
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

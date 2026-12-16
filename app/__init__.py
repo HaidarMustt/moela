@@ -29,6 +29,13 @@ def create_app(config_class=Config):
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(staf_bp, url_prefix="/staf")
 
+    @app.template_filter("rupiah")
+    def rupiah(nilai):
+        """Rp1.234.567. Pembulatan cuma terjadi di sini, saat ditampilkan."""
+        if nilai is None:
+            return "-"
+        return "Rp" + f"{round(nilai):,}".replace(",", ".")
+
     @app.errorhandler(403)
     def dilarang(e):
         return render_template("errors/403.html"), 403

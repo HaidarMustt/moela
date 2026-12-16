@@ -152,3 +152,14 @@ def test_pengemasan_butuh_produk_dan_jumlah_kemasan(users, farm):
     services.verify_lot(rst, users["admin"], process_cost_idr=0)
     with pytest.raises(ServiceError, match="produk"):
         services.record_process(rst, ProcessType.PENGEMASAN, 8, 8, HARI, users["kemas"])
+
+
+
+
+def test_verifikasi_ceri_wajib_ada_harga_setoran(users, farm):
+    lot = services.create_cherry_lot([{"farm_id": farm.id, "receive_date": HARI, "quantity_kg": 100}], HARI, users["kebun"])
+    with pytest.raises(ServiceError, match="harga"):
+        services.verify_lot(lot, users["admin"])
+    assert lot.status == LotStatus.DRAFT
+    services.verify_lot(lot, users["admin"], receipt_prices={lot.receipts[0].id: 11000})
+    assert services.lot_cost(lot) == Decimal("1100000")
