@@ -1,0 +1,31 @@
+{% extends "internal.html" %}
+{% from "_macros.html" import field %}
+
+{% block title %}Terima ceri · Staf Moela{% endblock %}
+{% block nav %}{% include "staf/_nav.html" %}{% endblock %}
+{% block kicker %}Staf · Perkebunan{% endblock %}
+{% block heading %}Terima ceri{% endblock %}
+
+{% block content %}
+<form method="post" class="card p-4" novalidate>
+  {{ form.hidden_tag() }}
+  <p class="text-secondary">Satu lot ceri bisa berisi beberapa setoran petani. Baris yang kosong dilewati. Berat lot dihitung otomatis dari jumlah semua setoran.</p>
+  <div style="max-width: 240px;">{{ field(form.harvest_date) }}</div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr class="kicker text-secondary"><th>Kebun</th><th style="width: 160px;">Berat (kg)</th><th>Varietas</th></tr></thead>
+      <tbody>
+        {% for baris in form.setoran %}
+          <tr>
+            <td>{{ baris.farm_id(class="form-select", **{"aria-label": "Kebun baris " ~ loop.index}) }}</td>
+            <td>{{ baris.quantity_kg(class="form-control" + (" is-invalid" if baris.quantity_kg.errors else ""), inputmode="decimal", **{"aria-label": "Berat baris " ~ loop.index}) }}</td>
+            <td>{{ baris.varieties(class="form-control", placeholder="contoh: Abyssinia", **{"aria-label": "Varietas baris " ~ loop.index}) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div>{{ form.submit(class="btn btn-primary") }}</div>
+</form>
+{% endblock %}

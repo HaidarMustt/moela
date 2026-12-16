@@ -1,0 +1,8 @@
+{% set aktif = request.endpoint %}
+<a class="nav-link {{ 'active' if aktif == 'staf.index' }}" href="{{ url_for('staf.index') }}">Beranda</a>
+{% if current_user.division.value == "PERKEBUNAN" %}
+  <a class="nav-link {{ 'active' if aktif == 'staf.terima_ceri' }}" href="{{ url_for('staf.terima_ceri') }}">Terima ceri</a>
+{% else %}
+  <a class="nav-link {{ 'active' if aktif == 'staf.catat_proses' }}" href="{{ url_for('staf.catat_proses') }}">Catat proses</a>
+{% endif %}
+<a class="nav-link {{ 'active' if aktif in ('staf.lots', 'staf.lot_detail') }}" href="{{ url_for('staf.lots') }}">Semua lot</a>

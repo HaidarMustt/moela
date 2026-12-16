@@ -1,11 +1,136 @@
-from flask import render_template
+from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 
-from app.decorators import role_required
-from app.models import Role
+from app import services
+from app.decorators import division_required, role_required
+from app.extensions import db
+from app.models import Division, Farm, Lot, LotStatus, LotType, Process, ProcessType, Product, Role
+from app.services import ServiceError
 from . import bp
+from .forms import METODE, BatalForm, CatatProsesForm, TerimaCeriForm
+
+# Divisi -> jenis proses yang dicatatnya
+PROSES_DIVISI = {
+    Division.PASCAPANEN: ProcessType.PASCAPANEN,
+    Division.ROASTING: ProcessType.ROASTING,
+    Division.PENGEMASAN: ProcessType.PENGEMASAN,
+}
+
+
+def lot_siap_diproses(process_type):
+    """Lot VERIFIED dengan jenis yang cocok dan stok masih ada."""
+    jenis = services.PROCESS_FLOW[process_type][0]
+    lots = db.session.execute(
+        db.select(Lot).where(Lot.lot_type == jenis, Lot.status == LotStatus.VERIFIED).order_by(Lot.code)
+    ).scalars()
+    return [(lot, services.available_kg(lot)) for lot in lots if services.available_kg(lot) > 0]
 
 
 @bp.route("/")
 @role_required(Role.STAF)
 def index():
-    return render_template("staf/index.html")
+    proses = PROSES_DIVISI.get(current_user.division)
+    siap = lot_siap_diproses(proses) if proses else []
+    draft_saya = db.session.execute(
+        db.select(Lot).where(Lot.created_by == current_user.id, Lot.status == LotStatus.DRAFT).order_by(Lot.id.desc())
+    ).scalars().all()
+    return render_template("staf/index.html", siap=siap, total_siap=sum(kg for _, kg in siap),
+                           draft_saya=draft_saya, proses=proses)
+
+
+@bp.route("/terima-ceri", methods=["GET", "POST"])
+@division_required(Division.PERKEBUNAN)
+def terima_ceri():
+    form = TerimaCeriForm()
+    kebun = db.session.execute(db.select(Farm).order_by(Farm.name)).scalars().all()
+    pilihan = [(0, "Pilih kebun")] + [(f.id, f"{f.name} · {f.group_name or f.farmer_name}") for f in kebun]
+    for baris in form.setoran:
+        baris.farm_id.choices = pilihan
+
+    if form.validate_on_submit():
+        # Baris yang kebun dan beratnya kosong dilewati saja
+        receipts = []
+        for baris in form.setoran:
+            if not baris.farm_id.data and not baris.quantity_kg.data:
+                continue
+            if not baris.farm_id.data or not baris.quantity_kg.data:
+                flash("Tiap baris setoran harus punya kebun dan berat.", "danger")
+                return render_template("staf/terima_ceri.html", form=form)
+            receipts.append({"farm_id": baris.farm_id.data, "receive_date": form.harvest_date.data,
+                             "quantity_kg": baris.quantity_kg.data, "varieties": baris.varieties.data})
+        try:
+            lot = services.create_cherry_lot(receipts, form.harvest_date.data, current_user)
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash(f"Lot {lot.code} ({lot.quantity_kg} kg) tersimpan sebagai DRAFT. Tunggu verifikasi Admin.", "success")
+            return redirect(url_for("staf.lot_detail", code=lot.code))
+    return render_template("staf/terima_ceri.html", form=form)
+
+
+@bp.route("/catat-proses", methods=["GET", "POST"])
+@division_required(Division.PASCAPANEN, Division.ROASTING, Division.PENGEMASAN)
+def catat_proses():
+    proses = PROSES_DIVISI[current_user.division]
+    form = CatatProsesForm()
+    siap = lot_siap_diproses(proses)
+    form.source_lot_id.choices = [(lot.id, f"{lot.code} · tersedia {kg} kg") for lot, kg in siap]
+    form.method.choices = [(m, m) for m in METODE[proses.value]]
+    produk = db.session.execute(db.select(Product).order_by(Product.name)).scalars().all()
+    form.product_id.choices = [(0, "Pilih produk")] + [(p.id, p.name) for p in produk]
+
+    if request.method == "GET" and request.args.get("lot"):
+        form.source_lot_id.data = request.args.get("lot", type=int)
+
+    if form.validate_on_submit():
+        sumber = db.session.get(Lot, form.source_lot_id.data)
+        try:
+            p = services.record_process(
+                sumber, proses, form.input_kg.data, form.output_kg.data, form.process_date.data, current_user,
+                method=form.method.data, notes=form.notes.data,
+                product_id=form.product_id.data or None, package_count=form.package_count.data,
+            )
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash(f"Proses {p.code} tercatat. Lot hasil {p.output_lot.code} menunggu verifikasi Admin.", "success")
+            return redirect(url_for("staf.lot_detail", code=p.output_lot.code))
+    return render_template("staf/catat_proses.html", form=form, proses=proses, siap=siap)
+
+
+@bp.route("/lot")
+@role_required(Role.STAF)
+def lots():
+    jenis = request.args.get("jenis")
+    status = request.args.get("status")
+    q = db.select(Lot).order_by(Lot.id.desc())
+    if jenis in LotType.__members__:
+        q = q.where(Lot.lot_type == LotType[jenis])
+    if status in LotStatus.__members__:
+        q = q.where(Lot.status == LotStatus[status])
+    daftar = [(lot, services.available_kg(lot)) for lot in db.session.execute(q).scalars()]
+    return render_template("staf/lots.html", daftar=daftar, jenis=jenis, status=status,
+                           LotType=LotType, LotStatus=LotStatus)
+
+
+@bp.route("/lot/<code>", methods=["GET", "POST"])
+@role_required(Role.STAF)
+def lot_detail(code):
+    lot = db.session.execute(db.select(Lot).filter_by(code=code)).scalar_one_or_none() or abort(404)
+    form = BatalForm()
+    if form.validate_on_submit():
+        try:
+            services.cancel_lot(lot, current_user, form.reason.data)
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash(f"Lot {lot.code} dibatalkan.", "success")
+        return redirect(url_for("staf.lot_detail", code=lot.code))
+
+    dipakai = db.session.execute(
+        db.select(Process).where(Process.source_lot_id == lot.id).order_by(Process.id)
+    ).scalars().all()
+    return render_template("staf/lot_detail.html", lot=lot, rantai=services.trace(lot),
+                           proses=services.process_of(lot), dipakai=dipakai,
+                           tersedia=services.available_kg(lot), bisa_batal=services.can_edit(lot, current_user),
+                           form=form)

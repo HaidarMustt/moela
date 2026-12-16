@@ -1,0 +1,31 @@
+{% extends "internal.html" %}
+{% from "_macros.html" import field %}
+
+{% block title %}Catat proses · Staf Moela{% endblock %}
+{% block nav %}{% include "staf/_nav.html" %}{% endblock %}
+{% block kicker %}Staf · {{ current_user.division.value|title }}{% endblock %}
+{% block heading %}Catat proses {{ proses.value|lower }}{% endblock %}
+
+{% block content %}
+{% if not siap %}
+  <div class="card p-4"><p class="mb-0">Belum ada lot terverifikasi yang bisa kamu proses. Tunggu Admin memverifikasi lot dari divisi sebelumnya.</p></div>
+{% else %}
+<form method="post" class="card p-4" novalidate style="max-width: 720px;">
+  {{ form.hidden_tag() }}
+  <div class="row">
+    {{ field(form.source_lot_id, "col-md-8") }}
+    {{ field(form.process_date, "col-md-4") }}
+    {{ field(form.method, "col-md-4") }}
+    {{ field(form.input_kg, "col-md-4") }}
+    {{ field(form.output_kg, "col-md-4") }}
+    {% if proses.value == "PENGEMASAN" %}
+      {{ field(form.product_id, "col-md-8") }}
+      {{ field(form.package_count, "col-md-4") }}
+    {% endif %}
+    {{ field(form.notes, "col-12") }}
+  </div>
+  <p class="small text-secondary">Input tidak boleh melebihi stok tersedia, dan output tidak boleh lebih besar dari input. Lot hasil tersimpan sebagai DRAFT sampai diverifikasi Admin.</p>
+  <div>{{ form.submit(class="btn btn-primary") }}</div>
+</form>
+{% endif %}
+{% endblock %}

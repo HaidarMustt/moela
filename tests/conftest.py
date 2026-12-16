@@ -56,3 +56,9 @@ def product(db):
     db.session.add(p)
     db.session.commit()
     return p
+
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
