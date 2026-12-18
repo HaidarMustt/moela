@@ -1,7 +1,7 @@
 from flask import Flask, render_template
 
 from config import Config
-from .extensions import csrf, db, login_manager, migrate
+from .extensions import csrf, db, limiter, login_manager, migrate
 
 
 def create_app(config_class=Config):
@@ -12,6 +12,7 @@ def create_app(config_class=Config):
     migrate.init_app(app, db)
     csrf.init_app(app)
     login_manager.init_app(app)
+    limiter.init_app(app)
 
     from . import models  # noqa: F401  supaya Flask-Migrate tahu semua tabel
 
@@ -62,6 +63,10 @@ def create_app(config_class=Config):
     @app.errorhandler(403)
     def dilarang(e):
         return render_template("errors/403.html"), 403
+
+    @app.errorhandler(429)
+    def terlalu_sering(e):
+        return render_template("errors/429.html"), 429
 
     @app.errorhandler(404)
     def tidak_ada(e):

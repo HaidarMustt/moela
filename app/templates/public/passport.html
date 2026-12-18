@@ -96,6 +96,35 @@
       </section>
     {% endif %}
 
+    {# ---------- Laporan konsumen ---------- #}
+    <section id="lapor" class="card p-3">
+      {% include "_flash.html" %}
+      <details>
+        <summary class="fw-semibold">{{ t.report_title }}</summary>
+        <form method="post" action="{{ url_for('public.passport_lapor', slug=passport.slug) }}" class="d-flex flex-column gap-3 mt-3" novalidate>
+          {{ form.csrf_token }}
+          <input type="hidden" name="lang" value="{{ lang }}">
+          <p class="small text-secondary mb-0">{{ t.report_intro }}</p>
+          <div>
+            <label class="form-label small" for="section">{{ t.report_section }}</label>
+            <select id="section" name="section" class="form-select">
+              {% for kunci, label in t.sections.items() %}<option value="{{ kunci }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label small" for="report_note">{{ t.report_note }}</label>
+            <textarea id="report_note" name="report_note" class="form-control" rows="3" maxlength="500" required></textarea>
+          </div>
+          {# Jebakan bot: tidak terlihat dan tidak bisa dipilih dengan Tab #}
+          <div class="jebakan" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <div><button class="btn btn-primary" type="submit">{{ t.report_submit }}</button></div>
+        </form>
+      </details>
+    </section>
+
     <form method="get" action="{{ url_for('public.cari') }}" class="card p-3" role="search">
       <label class="kicker text-secondary mb-2" for="kode">{{ t.search }}</label>
       <div class="input-group">

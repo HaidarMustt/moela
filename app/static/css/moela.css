@@ -417,3 +417,11 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .foil-rasa { animation: none; }
 }
+/* Jebakan bot di form laporan konsumen: keluar layar, bukan display:none, supaya bot tetap mengisinya */
+.jebakan {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

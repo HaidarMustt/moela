@@ -417,19 +417,38 @@ def publish_passport(lot, admin, change_note=None):
     return versi
 
 
-def report_flag(passport, user, section, note):
-    """Staf melaporkan data Passport yang menurutnya salah."""
+BATAS_CATATAN = 500
+
+
+def _simpan_penanda(passport, section, note, **kolom):
     from .models import PassportFlag
-    if user.role != Role.STAF:
-        raise ServiceError("Penanda dilaporkan oleh Staf.")
-    if not published_version(passport):
+    if passport is None or not published_version(passport):
         raise ServiceError("Passport ini belum terbit.")
-    if not note or not note.strip():
+    note = (note or "").strip()
+    if not note:
         raise ServiceError("Jelaskan apa yang salah.")
-    flag = PassportFlag(passport_id=passport.id, section=section, report_note=note.strip(), reported_by=user.id)
+    if len(note) > BATAS_CATATAN:
+        raise ServiceError(f"Penjelasan maksimal {BATAS_CATATAN} karakter.")
+    flag = PassportFlag(passport_id=passport.id, section=section, report_note=note, **kolom)
     db.session.add(flag)
     db.session.commit()
     return flag
+
+
+def report_flag(passport, user, section, note):
+    """Staf melaporkan data Passport yang menurutnya salah."""
+    from .models import FlagSource
+    if user.role != Role.STAF:
+        raise ServiceError("Penanda dilaporkan oleh Staf.")
+    return _simpan_penanda(passport, section, note, source=FlagSource.STAF, reported_by=user.id)
+
+
+def report_public_flag(passport, section, note):
+    """Konsumen melaporkan data Passport dari halaman publik.
+    Statusnya REPORTED, jadi tidak ada yang disembunyikan sampai Admin memutuskan.
+    Tidak ada data pribadi yang disimpan."""
+    from .models import FlagSource
+    return _simpan_penanda(passport, section, note, source=FlagSource.KONSUMEN, reported_by=None)
 
 
 def decide_flag(flag, admin, new_status, note):

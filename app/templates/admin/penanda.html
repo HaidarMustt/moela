@@ -6,16 +6,28 @@
 {% block heading %}Penanda Passport{% endblock %}
 
 {% block content %}
-<p class="text-secondary">Buka penanda kalau laporannya benar: bagian itu langsung disembunyikan dari konsumen sampai versi baru terbit. Tolak kalau laporannya keliru.</p>
+<p class="text-secondary">Laporan datang dari Staf dan dari konsumen di halaman Passport. Laporan baru belum mengubah apa pun. Buka penanda kalau laporannya benar: bagian itu langsung disembunyikan dari konsumen sampai versi baru terbit. Tolak kalau laporannya keliru.</p>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3" aria-label="Saring penanda">
+  <select name="asal" class="form-select w-auto" aria-label="Asal laporan">
+    <option value="">Semua asal</option>
+    <option value="KONSUMEN" {{ 'selected' if asal == 'KONSUMEN' }}>Konsumen</option>
+    <option value="STAF" {{ 'selected' if asal == 'STAF' }}>Staf</option>
+  </select>
+  <select name="status" class="form-select w-auto" aria-label="Status">
+    <option value="">Semua status</option>
+    {% for kunci, label in LABEL_PENANDA.items() %}<option value="{{ kunci }}" {{ 'selected' if status == kunci }}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-outline-primary" type="submit">Saring</button>
+</form>
 <div class="d-flex flex-column gap-3">
   {% for f in daftar %}
     <div class="card p-4">
       <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-        <span><a class="font-mono" href="{{ url_for('admin.passport_detail', code=f.passport.lot.code) }}">{{ f.passport.lot.code }}</a> · {{ f.section.value|title }}</span>
+        <span><a class="font-mono" href="{{ url_for('admin.passport_detail', code=f.passport.lot.code) }}">{{ f.passport.lot.code }}</a> · {{ f.section.value|title }} · <span class="badge rounded-pill {{ 'text-bg-info' if f.source.value == 'KONSUMEN' else 'text-bg-light border' }}">{{ 'Konsumen' if f.source.value == 'KONSUMEN' else 'Staf' }}</span></span>
         <span class="badge rounded-pill {{ {'REPORTED': 'text-bg-warning', 'OPEN': 'text-bg-danger', 'RESOLVED': 'text-bg-success', 'REJECTED': 'text-bg-secondary'}[f.status.value] }}">{{ LABEL_PENANDA[f.status.value] }}</span>
       </div>
       <p class="mb-1">{{ f.report_note }}</p>
-      <p class="small text-secondary mb-2">Dilaporkan {{ f.reported_at|tgl }} {{ f.reported_at.strftime("%H:%M") }}{% if f.decision_note %} · Keputusan: {{ f.decision_note }}{% endif %}</p>
+      <p class="small text-secondary mb-2">Dilaporkan {{ 'oleh ' ~ f.reporter.full_name if f.reporter else 'oleh konsumen (tanpa akun)' }} · {{ f.reported_at|tgl }} {{ f.reported_at.strftime("%H:%M") }}{% if f.decision_note %} · Keputusan: {{ f.decision_note }}{% endif %}</p>
       {% if f.status.value in ("REPORTED", "OPEN") %}
         <form method="post" action="{{ url_for('admin.penanda_putuskan', flag_id=f.id) }}" class="row g-2 align-items-end" novalidate>
           {{ keputusan.hidden_tag() }}

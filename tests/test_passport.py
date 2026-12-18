@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from app import services
-from app.models import FlagSection, FlagStatus, ProcessType, VersionStatus
+from app.models import FlagSection, FlagStatus, VersionStatus
 from app.services import ServiceError
 
 HARI = date(2026, 8, 3)
@@ -11,22 +11,6 @@ HARI = date(2026, 8, 3)
 
 def masuk(client, username):
     client.post("/masuk", data={"username": username, "password": "rahasia"})
-
-
-@pytest.fixture
-def kemasan(users, farm, product):
-    """Rantai lengkap sampai lot kemasan VERIFIED."""
-    ceri = services.create_cherry_lot([{"farm_id": farm.id, "receive_date": HARI, "quantity_kg": 100,
-                                        "price_per_kg_idr": 12345, "varieties": "Abyssinia"}], HARI, users["kebun"])
-    services.verify_lot(ceri, users["admin"])
-    grn = services.record_process(ceri, ProcessType.PASCAPANEN, 100, 20, HARI, users["pasca"], method="Natural").output_lot
-    services.verify_lot(grn, users["admin"], process_cost_idr=777777)
-    rst = services.record_process(grn, ProcessType.ROASTING, 10, 8, HARI, users["roast"]).output_lot
-    services.verify_lot(rst, users["admin"], process_cost_idr=55555)
-    pkg = services.record_process(rst, ProcessType.PENGEMASAN, 8, 8, HARI, users["kemas"],
-                                  product_id=product.id, package_count=32).output_lot
-    services.verify_lot(pkg, users["admin"], process_cost_idr=66666)
-    return pkg
 
 
 def test_snapshot_tanpa_biaya_dan_nama_petani(kemasan, farm):

@@ -41,6 +41,8 @@ def index():
         "draft": hitung(Lot.status == LotStatus.DRAFT),
         "verified": hitung(Lot.status == LotStatus.VERIFIED),
         "kemasan": hitung(Lot.status == LotStatus.VERIFIED, Lot.lot_type == LotType.PACKAGED),
+        "penanda": db.session.execute(
+            db.select(db.func.count(PassportFlag.id)).where(PassportFlag.status == FlagStatus.REPORTED)).scalar(),
     }
     terbaru = db.session.execute(
         db.select(Lot).where(Lot.status == LotStatus.DRAFT).order_by(Lot.id).limit(5)
@@ -254,7 +256,7 @@ def pengguna_status(user_id):
 
 # Coffee Passport
 
-from app.models import FlagStatus, Passport, PassportFlag  # noqa: E402
+from app.models import FlagSource, FlagStatus, Passport, PassportFlag  # noqa: E402
 from .forms import KeputusanForm, TerbitForm  # noqa: E402
 
 
@@ -298,8 +300,16 @@ def passport_detail(code):
 @bp.route("/penanda")
 @role_required(Role.ADMIN)
 def penanda():
-    daftar = db.session.execute(db.select(PassportFlag).order_by(PassportFlag.id.desc())).scalars().all()
-    return render_template("admin/penanda.html", daftar=daftar, keputusan=KeputusanForm())
+    # Saring berdasarkan asal laporan (Staf atau konsumen) dan status
+    asal = request.args.get("asal")
+    status = request.args.get("status")
+    q = db.select(PassportFlag).order_by(PassportFlag.id.desc())
+    if asal in FlagSource.__members__:
+        q = q.where(PassportFlag.source == FlagSource[asal])
+    if status in FlagStatus.__members__:
+        q = q.where(PassportFlag.status == FlagStatus[status])
+    daftar = db.session.execute(q).scalars().all()
+    return render_template("admin/penanda.html", daftar=daftar, keputusan=KeputusanForm(), asal=asal, status=status)
 
 
 @bp.route("/penanda/<int:flag_id>", methods=["POST"])

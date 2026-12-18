@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from app import create_app, flavor, services
 from app.extensions import db
-from app.models import (CherryReceipt, Division, Farm, Lot, LotStatus, LotType,
+from app.models import (CherryReceipt, Division, FlagSection, Farm, Lot, LotStatus, LotType,
                         Passport, PassportFlag, PassportVersion, Process, ProcessType, Product, Role, User, now_wib)
 
 PASSWORD_CONTOH = "moela123"  # cuma untuk lokal
@@ -91,6 +91,9 @@ with app.app_context():
                                   method="Kemasan valve 250 g", product_id=gayo_natural.id, package_count=64).output_lot
     services.verify_lot(pkg, users["admin"], process_cost_idr=128000)
     services.publish_passport(pkg, users["admin"])
+    # Contoh laporan konsumen yang menunggu keputusan Admin
+    services.report_public_flag(Passport.query.filter_by(lot_id=pkg.id).one(), FlagSection.PERJALANAN,
+                                "Di kemasan tertulis disangrai 15 Oktober, di sini 14 Oktober.")
 
     print("Seed selesai.")
     print(f"  {User.query.count()} pengguna (password semua: {PASSWORD_CONTOH})")
