@@ -52,10 +52,8 @@ def create_app(config_class=None):
     @app.template_filter("kg")
     def kg(nilai):
         """320.50 jadi "320,5 kg", 1400 jadi "1.400 kg". Gaya angka Indonesia."""
-        if nilai is None:
-            return "-"
-        teks = f"{float(nilai):,.2f}".rstrip("0").rstrip(".")
-        return teks.replace(",", "_").replace(".", ",").replace("_", ".") + " kg"
+        from .angka import tampil_kg
+        return tampil_kg(nilai)
 
     @app.template_filter("tgl")
     def tgl(nilai, lang="id"):

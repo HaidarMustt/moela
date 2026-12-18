@@ -4,6 +4,7 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app import services
+from app.angka import baca_bulat
 from app.decorators import role_required
 from app.extensions import db
 from app.models import Lot, LotStatus, LotType, Process, Role
@@ -107,10 +108,14 @@ def verifikasi_lot(code):
     for r in lot.receipts:
         isian = request.form.get(f"harga-{r.id}", "").strip()
         if isian:
-            if not isian.isdigit():
-                flash("Harga per kg harus angka bulat tanpa titik.", "danger")
+            try:
+                nilai = baca_bulat(isian)
+            except ValueError:
+                nilai = None
+            if nilai is None or nilai < 0:
+                flash("Harga per kg harus angka bulat, contoh 12.000.", "danger")
                 return redirect(url_for("admin.lot_detail", code=code))
-            harga[r.id] = int(isian)
+            harga[r.id] = nilai
     try:
         services.verify_lot(lot, current_user, process_cost_idr=form.process_cost_idr.data, receipt_prices=harga)
     except ServiceError as e:

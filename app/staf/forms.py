@@ -1,8 +1,9 @@
 from flask_wtf import FlaskForm
-from wtforms import (DateField, DecimalField, FieldList, Form, FormField, IntegerField, SelectField,
+from wtforms import (DateField, FieldList, Form, FormField, IntegerField, SelectField,
                      StringField, SubmitField, TextAreaField)
 from wtforms.validators import DataRequired, InputRequired, Length, NumberRange, Optional
 
+from app.angka import DesimalID
 from app.models import hari_ini
 
 METODE = {
@@ -16,7 +17,7 @@ class SetoranForm(Form):
     """Satu baris setoran petani. Pakai Form biasa (bukan FlaskForm) karena dia
     ditaruh di dalam form lain, dan token CSRF cukup satu di form induknya."""
     farm_id = SelectField("Kebun", coerce=int, validators=[Optional()])
-    quantity_kg = DecimalField("Berat (kg)", places=2, validators=[Optional(), NumberRange(min=0.01)])
+    quantity_kg = DesimalID("Berat (kg)", validators=[Optional(), NumberRange(min=0.01)])
     varieties = StringField("Varietas", validators=[Optional(), Length(max=200)])
 
 
@@ -29,8 +30,8 @@ class TerimaCeriForm(FlaskForm):
 class CatatProsesForm(FlaskForm):
     source_lot_id = SelectField("Lot sumber", coerce=int, validators=[InputRequired("Pilih lot sumber.")])
     method = SelectField("Metode", validators=[DataRequired()])
-    input_kg = DecimalField("Input (kg)", places=2, validators=[InputRequired("Isi berat input."), NumberRange(min=0.01)])
-    output_kg = DecimalField("Output (kg)", places=2, validators=[InputRequired("Isi berat output."), NumberRange(min=0.01)])
+    input_kg = DesimalID("Input (kg)", validators=[InputRequired("Isi berat input."), NumberRange(min=0.01)])
+    output_kg = DesimalID("Output (kg)", validators=[InputRequired("Isi berat output."), NumberRange(min=0.01)])
     process_date = DateField("Tanggal proses", default=hari_ini, validators=[DataRequired()])
     product_id = SelectField("Produk", coerce=int, validators=[Optional()])  # cuma pengemasan
     package_count = IntegerField("Jumlah kemasan", validators=[Optional(), NumberRange(min=1)])  # cuma pengemasan

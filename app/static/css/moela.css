@@ -425,3 +425,18 @@ a {
   height: 1px;
   overflow: hidden;
 }
+
+/* ---------- Menu di HP ---------- */
+@media (max-width: 991.98px) {
+  /* Sidebar jadi laci dari kiri. Bootstrap mengatur posisinya lewat .offcanvas-lg */
+  .sidebar.offcanvas-lg {
+    width: min(300px, 85vw);
+    overflow-y: auto;
+    border-radius: 0 20px 20px 0;
+  }
+  .topbar {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 1020;
+  }
+}

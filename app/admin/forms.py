@@ -2,10 +2,12 @@ from flask_wtf import FlaskForm
 from wtforms import IntegerField, StringField, SubmitField
 from wtforms.validators import DataRequired, Length, NumberRange, Optional
 
+from app.angka import BulatID
+
 
 class VerifikasiForm(FlaskForm):
     # Harga tiap setoran dibuat dinamis di template (nama input: harga-<id setoran>)
-    process_cost_idr = IntegerField("Biaya proses (Rp)", validators=[Optional(), NumberRange(min=0)])
+    process_cost_idr = BulatID("Biaya proses (Rp)", validators=[Optional(), NumberRange(min=0)])
     submit = SubmitField("Verifikasi lot")
 
 
@@ -44,7 +46,7 @@ class CatatanRasaForm(Form):
 class ProdukForm(FlaskForm):
     name = StringField("Nama produk", validators=[DataRequired("Isi nama produk."), Length(max=100)])
     weight_g = IntegerField("Berat per kemasan (gram)", validators=[DataRequired("Isi berat."), NumberRange(min=1)])
-    price_idr = IntegerField("Harga jual (Rp)", validators=[Optional(), NumberRange(min=0)])
+    price_idr = BulatID("Harga jual (Rp)", validators=[Optional(), NumberRange(min=0)])
     description_id = TextAreaField("Deskripsi (Indonesia)", validators=[Optional(), Length(max=1000)])
     description_en = TextAreaField("Deskripsi (English)", validators=[Optional(), Length(max=1000)])
     notes = FieldList(FormField(CatatanRasaForm), min_entries=3, max_entries=3)

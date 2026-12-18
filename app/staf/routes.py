@@ -2,6 +2,7 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app import services
+from app.angka import tampil_kg
 from app.decorators import division_required, role_required
 from app.extensions import db
 from app.models import Division, Farm, Lot, LotStatus, LotType, Process, ProcessType, Product, Role
@@ -74,7 +75,7 @@ def catat_proses():
     proses = PROSES_DIVISI[current_user.division]
     form = CatatProsesForm()
     siap = lot_siap_diproses(proses)
-    form.source_lot_id.choices = [(lot.id, f"{lot.code} · tersedia {float(kg):g} kg".replace(".", ",")) for lot, kg in siap]
+    form.source_lot_id.choices = [(lot.id, f"{lot.code} · tersedia {tampil_kg(kg)}") for lot, kg in siap]
     form.method.choices = [(m, m) for m in METODE[proses.value]]
     produk = db.session.execute(db.select(Product).order_by(Product.name)).scalars().all()
     form.product_id.choices = [(0, "Pilih produk")] + [(p.id, p.name) for p in produk]

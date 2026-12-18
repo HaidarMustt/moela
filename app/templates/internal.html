@@ -3,7 +3,14 @@
 
 {% block body %}
 <div class="d-flex flex-column flex-lg-row gap-3 p-3 min-vh-100">
-  <nav class="card sidebar p-3 d-flex flex-column gap-4" aria-label="Navigasi utama">
+  {# Di HP cuma bilah atas yang terlihat, menu dibuka lewat tombol. Dari layar lg ke atas sidebar tampil biasa. #}
+  <header class="topbar card d-lg-none d-flex flex-row align-items-center justify-content-between px-3 py-2">
+    <span class="logo">MOELA</span>
+    <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu-utama" aria-controls="menu-utama">Menu</button>
+  </header>
+
+  <nav id="menu-utama" class="offcanvas-lg offcanvas-start card sidebar p-3 d-flex flex-column gap-4" tabindex="-1" aria-label="Navigasi utama">
+    <button type="button" class="btn-close d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#menu-utama" aria-label="Tutup menu"></button>
     <div class="foil sidebar-stiker p-3 d-flex flex-column justify-content-end" style="--c1: {{ '#bd3931' if current_user.role.value == 'ADMIN' else '#e17625' }}; --c2: #4d2d0a; --c3: #91460a;">
       <span class="logo">MOELA</span>
       <span class="kicker">{{ 'Ruang operasional' if current_user.role.value == 'ADMIN' else 'Ruang kerja staf' }}</span>

@@ -26,6 +26,9 @@
       </tbody>
     </table>
   </div>
+  {% for baris in form.setoran %}{% for e in baris.quantity_kg.errors %}
+    <p class="text-danger small mb-2" role="alert">Baris {{ baris.name.split("-")[1]|int + 1 }}: {{ e }}</p>
+  {% endfor %}{% endfor %}
   <div>{{ form.submit(class="btn btn-primary") }}</div>
 </form>
 {% endblock %}
