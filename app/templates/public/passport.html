@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% set nama = s.product.name|replace(" " ~ s.product.weight_g ~ " g", "") %}
+{% block title %}{{ nama }} · Coffee Passport{% endblock %}
+{% block lang %}{{ lang }}{% endblock %}
+{% block head %}
+{% set ringkas = (s.notes|map(attribute=lang)|join(", ")) ~ " · " ~ (s.origin.regions|join(", ")) %}
+<meta name="description" content="{{ ringkas }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ nama }} · {{ s.lot_code }}">
+<meta property="og:description" content="{{ ringkas }}">
+<meta property="og:url" content="{{ url_for('public.passport', slug=passport.slug, _external=True) }}">
+<meta name="theme-color" content="{{ s.colors[0] }}">
+{% endblock %}
+
+{% block body %}
+{% set c = s.colors %}
+{% set metode = (s.journey|selectattr("stage", "equalto", "GREEN_BEAN")|first or {}).get("method") %}
+<div class="passport mx-auto">
+  {# ---------- Stiker utama ---------- #}
+  <header class="foil foil-rasa passport-hero p-4 d-flex flex-column" style="--c1: {{ c[0] }}; --c2: {{ c[1] }}; --c3: {{ c[2] }};">
+    <div class="d-flex justify-content-between align-items-center">
+      <a class="logo text-reset text-decoration-none" href="{{ url_for('public.index') }}">MOELA</a>
+      <nav class="lang-switch" aria-label="Bahasa">
+        <a href="{{ url_for('public.passport', slug=passport.slug) }}" {{ 'aria-current=page' if lang == 'id' }}>ID</a>
+        <a href="{{ url_for('public.passport', slug=passport.slug, lang='en') }}" {{ 'aria-current=page' if lang == 'en' }}>EN</a>
+      </nav>
+    </div>
+    <div class="mt-auto">
+      <p class="kicker mb-2">{{ s.origin.regions|join(" · ") }}{% if metode %} · {{ metode }}{% endif %}</p>
+      <h1 class="passport-name fw-semibold mb-2">{{ nama }}</h1>
+      <p class="mb-3">{{ s.product.weight_g }} g{% if s.package_count %} · {{ s.package_count }} {{ t.packs }}{% endif %}</p>
+      <div class="d-flex justify-content-between align-items-center gap-2 p-2 ps-3 rounded-4 seal-strip">
+        <span class="font-mono small">{{ s.lot_code }}</span>
+        <span class="badge-foil">{{ t.verified }}</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="p-3 d-flex flex-column gap-3">
+    {# ---------- Warna dan catatan rasa ---------- #}
+    {% if "PROFIL" in sembunyi %}
+      <section class="card p-4 flag-box"><h2 class="kicker mb-2">{{ t.colors }}</h2><p class="fw-semibold mb-1">{{ t.flag_title }}</p><p class="small mb-0">{{ t.flag_body }}</p></section>
+    {% else %}
+      <section class="card p-4">
+        <h2 class="kicker text-secondary mb-3">{{ t.colors }}</h2>
+        <div class="d-flex rounded-pill overflow-hidden mb-3" style="height: 12px;">
+          {% for n in s.notes %}<span style="flex: {{ n.pct }}; background: {{ n.hex }}"></span>{% endfor %}
+        </div>
+        {% for n in s.notes %}
+          <div class="d-flex align-items-center gap-3 py-2">
+            <span class="orb" style="background: {{ n.hex }}"></span>
+            <span class="flex-grow-1 d-flex flex-column lh-sm"><strong>{{ n[lang] }}</strong><span class="small text-secondary">{{ t.rank[loop.index0] }}</span></span>
+            <span class="font-mono small">{{ n.pct }}%</span>
+          </div>
+        {% endfor %}
+        {% if s.product.description[lang] %}<p class="mt-2 mb-2">{{ s.product.description[lang] }}</p>{% endif %}
+        <p class="small text-secondary mb-0">{{ t.color_note }}</p>
+      </section>
+    {% endif %}
+
+    {# ---------- Asal ---------- #}
+    {% if "ASAL" in sembunyi %}
+      <section class="card p-4 flag-box"><h2 class="kicker mb-2">{{ t.origin }}</h2><p class="fw-semibold mb-1">{{ t.flag_title }}</p><p class="small mb-0">{{ t.flag_body }}</p></section>
+    {% else %}
+      <section class="card p-4">
+        <h2 class="kicker text-secondary mb-2">{{ t.origin }}</h2>
+        <p class="h3 fw-semibold mb-3">{{ s.origin.regions|join(", ") }}</p>
+        <dl class="info-grid mb-0">
+          <div><dt>{{ t.groups }}</dt><dd>{{ s.origin.groups|join(", ") or "-" }}<span>{{ s.origin.farmer_count }} {{ t.farmers }}</span></dd></div>
+          {% if s.origin.altitude %}<div><dt>{{ t.altitude }}</dt><dd>{{ "{:,}".format(s.origin.altitude[0])|replace(",", ".") }}–{{ "{:,}".format(s.origin.altitude[1])|replace(",", ".") }} mdpl</dd></div>{% endif %}
+          {% if s.origin.varieties %}<div><dt>{{ t.varieties }}</dt><dd>{{ s.origin.varieties|join(", ") }}</dd></div>{% endif %}
+          <div><dt>{{ t.harvest }}</dt><dd>{{ s.origin.harvest_date|tgl(lang) }}</dd></div>
+        </dl>
+      </section>
+    {% endif %}
+
+    {# ---------- Perjalanan ---------- #}
+    {% if "PERJALANAN" in sembunyi %}
+      <section class="card p-4 flag-box"><h2 class="kicker mb-2">{{ t.journey }}</h2><p class="fw-semibold mb-1">{{ t.flag_title }}</p><p class="small mb-0">{{ t.flag_body }}</p></section>
+    {% else %}
+      <section class="card p-4">
+        <h2 class="kicker text-secondary mb-3">{{ t.journey }}</h2>
+        <ol class="list-unstyled mb-0 timeline">
+          {% for j in s.journey %}
+            <li class="d-flex gap-3">
+              <span class="timeline-dot" style="background: {{ c[loop.index0] if loop.index0 < 3 else 'var(--moela-navy)' }}"></span>
+              <span class="flex-grow-1 pb-3 d-flex flex-column gap-1">
+                <span class="d-flex justify-content-between gap-2"><strong>{{ t.stages[j.stage] }}</strong><span class="small text-secondary text-nowrap">{{ j.date|tgl(lang) }}</span></span>
+                {% if j.method and j.stage != "PACKAGED" %}<span class="small">{{ j.method }}</span>{% endif %}
+                <span class="font-mono small text-secondary">{{ j.code }}</span>
+              </span>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+
+    {# ---------- Laporan konsumen ---------- #}
+    <section id="lapor" class="card p-3">
+      {% include "_flash.html" %}
+      <details>
+        <summary class="fw-semibold">{{ t.report_title }}</summary>
+        <form method="post" action="{{ url_for('public.passport_lapor', slug=passport.slug) }}" class="d-flex flex-column gap-3 mt-3" novalidate>
+          {{ form.csrf_token }}
+          <input type="hidden" name="lang" value="{{ lang }}">
+          <p class="small text-secondary mb-0">{{ t.report_intro }}</p>
+          <div>
+            <label class="form-label small" for="section">{{ t.report_section }}</label>
+            <select id="section" name="section" class="form-select">
+              {% for kunci, label in t.sections.items() %}<option value="{{ kunci }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label small" for="report_note">{{ t.report_note }}</label>
+            <textarea id="report_note" name="report_note" class="form-control" rows="3" maxlength="500" required></textarea>
+          </div>
+          {# Jebakan bot: tidak terlihat dan tidak bisa dipilih dengan Tab #}
+          <div class="jebakan" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <div><button class="btn btn-primary" type="submit">{{ t.report_submit }}</button></div>
+        </form>
+      </details>
+    </section>
+
+    <form method="get" action="{{ url_for('public.cari') }}" class="card p-3" role="search">
+      <label class="kicker text-secondary mb-2" for="kode">{{ t.search }}</label>
+      <div class="input-group">
+        <input id="kode" name="kode" class="form-control" placeholder="PKG-2026-...">
+        <button class="btn btn-primary" type="submit" aria-label="{{ t.search }}">→</button>
+      </div>
+    </form>
+
+    <footer class="small text-secondary px-1 pb-4">
+      <p class="mb-1 font-mono">{{ t.version }} {{ versi.version_no }} · {{ t.published }} {{ versi.published_at|tgl(lang) }}</p>
+      <p class="mb-0">{{ t.footer }}</p>
+    </footer>
+  </main>
+</div>
+{% endblock %}

@@ -6,25 +6,42 @@
 {% block kicker %}Staf · Perkebunan{% endblock %}
 {% block heading %}Terima ceri{% endblock %}
 
+{% macro baris_setoran(i, baris=none) %}
+  <tr>
+    <td>
+      <select name="setoran-{{ i }}-farm_id" class="form-select" data-label="Kebun">
+        {% for nilai, label in pilihan %}<option value="{{ nilai }}" {{ 'selected' if baris and baris.farm_id.data == nilai }}>{{ label }}</option>{% endfor %}
+      </select>
+    </td>
+    <td><input name="setoran-{{ i }}-quantity_kg" class="form-control {{ 'is-invalid' if baris and baris.quantity_kg.errors }}" inputmode="decimal" autocomplete="off" data-berat data-label="Berat" value="{{ baris.quantity_kg._value() if baris else '' }}"></td>
+    <td><input name="setoran-{{ i }}-varieties" class="form-control" placeholder="contoh: Abyssinia" data-label="Varietas" value="{{ (baris.varieties.data or '') if baris else '' }}"></td>
+    <td class="text-end"><button type="button" class="btn btn-outline-primary btn-sm" data-hapus aria-label="Hapus baris">Hapus</button></td>
+  </tr>
+{% endmacro %}
+
 {% block content %}
 <form method="post" class="card p-4" novalidate>
   {{ form.hidden_tag() }}
-  <p class="text-secondary">Satu lot ceri bisa berisi beberapa setoran petani. Baris yang kosong dilewati. Berat lot dihitung otomatis dari jumlah semua setoran.</p>
+  <p class="text-secondary">Satu lot ceri bisa berisi beberapa setoran petani. Tambah baris sesuai jumlah setoran, baris yang kosong dilewati. Berat lot dihitung otomatis dari jumlah semua setoran.</p>
   <div style="max-width: 240px;">{{ field(form.harvest_date) }}</div>
 
   <div class="table-responsive">
-    <table class="table align-middle">
-      <thead><tr class="kicker text-secondary"><th>Kebun</th><th style="width: 160px;">Berat (kg)</th><th>Varietas</th></tr></thead>
+    <table class="table align-middle" data-setoran data-maks="30">
+      <thead><tr class="kicker text-secondary"><th>Kebun</th><th style="width: 170px;">Berat (kg)</th><th>Varietas</th><th style="width: 90px;"></th></tr></thead>
       <tbody>
-        {% for baris in form.setoran %}
-          <tr>
-            <td>{{ baris.farm_id(class="form-select", **{"aria-label": "Kebun baris " ~ loop.index}) }}</td>
-            <td>{{ baris.quantity_kg(class="form-control" + (" is-invalid" if baris.quantity_kg.errors else ""), inputmode="decimal", **{"aria-label": "Berat baris " ~ loop.index}) }}</td>
-            <td>{{ baris.varieties(class="form-control", placeholder="contoh: Abyssinia", **{"aria-label": "Varietas baris " ~ loop.index}) }}</td>
-          </tr>
-        {% endfor %}
+        {% for baris in form.setoran %}{{ baris_setoran(baris.name.split("-")[1], baris) }}{% endfor %}
       </tbody>
     </table>
+  </div>
+  <template id="baris-baru">{{ baris_setoran("__I__") }}</template>
+
+  {% for baris in form.setoran %}{% for e in baris.quantity_kg.errors %}
+    <p class="text-danger small mb-2" role="alert">Baris {{ baris.name.split("-")[1]|int + 1 }}: {{ e }}</p>
+  {% endfor %}{% endfor %}
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <button type="button" id="tambah-baris" class="btn btn-outline-primary">+ Tambah baris</button>
+    <p class="mb-0" role="status" aria-live="polite">Total berat lot: <strong id="total-berat">0 kg</strong></p>
   </div>
   <div>{{ form.submit(class="btn btn-primary") }}</div>
 </form>

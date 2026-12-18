@@ -1,42 +1,71 @@
-{% extends "base.html" %} {% block title %}Moela · Coffee Passport{% endblock %}
-{% block content %}
-<div class="row g-4 align-items-center py-4">
-  <div class="col-lg-6">
-    <p class="kicker mb-2">Coffee Passport · Rekam jejak batch</p>
-    <h1 class="display-4 fw-semibold lh-1 mb-3">
-      Setiap kantong punya ceritanya sendiri.
-    </h1>
-    <p class="text-secondary mb-0">
-      Halaman ini cuma untuk mengecek tema. Isinya kita ganti di tahap-tahap
-      berikutnya.
-    </p>
-  </div>
+{% extends "base.html" %}
 
-  <div class="col-lg-6 d-flex justify-content-center">
-    <div
-      class="foil stiker p-4 d-flex flex-column"
-      style="--c1: {{ colors[0] }}; --c2: {{ colors[1] }}; --c3: {{ colors[2] }}; width: 280px; height: 420px;"
-    >
-      <span class="logo small">MOELA</span>
-      <div class="mt-auto">
-        <p class="kicker mb-1">Gayo · Aceh · Natural</p>
-        <p class="fs-1 fw-semibold lh-1 mb-2">Gayo<br />Natural</p>
-        <span class="badge-foil mb-3">Rekam batch terverifikasi</span>
-        <p class="font-mono small mb-0">PKG-2026-001</p>
+{% block title %}Moela · Coffee Passport{% endblock %}
+
+{% block content %}
+<section class="row g-4 align-items-center py-3 py-lg-5 mb-3">
+  <div class="col-lg-7">
+    <p class="kicker text-secondary mb-3">Coffee Passport · Rekam jejak batch</p>
+    <h1 class="display-4 fw-semibold lh-1 mb-3">Setiap kantong punya ceritanya sendiri.</h1>
+    <p class="lead mb-4" style="max-width: 540px;">Ketik kode lot di kemasanmu untuk melihat dari kebun mana kopinya berasal, bagaimana diproses, dan kapan disangrai.</p>
+    <form method="get" action="{{ url_for('public.cari') }}" role="search" style="max-width: 520px;">
+      <label class="visually-hidden" for="kode">Kode lot di kemasan</label>
+      <div class="input-group input-group-lg cari-kode">
+        <input id="kode" name="kode" class="form-control" placeholder="contoh: PKG-2026-001">
+        <button class="btn btn-primary" type="submit">Buka Passport</button>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-5 d-none d-lg-flex justify-content-center">
+    {% if terbit %}
+      {% set p, s = terbit[0] %}
+      <a href="{{ url_for('public.passport', slug=p.slug) }}" class="foil foil-rasa stiker p-4 d-flex flex-column text-decoration-none sticker-tilt" style="--c1: {{ s.colors[0] }}; --c2: {{ s.colors[1] }}; --c3: {{ s.colors[2] }}; width: 300px; height: 440px;">
+        <span class="logo small">MOELA</span>
+        <span class="mt-auto kicker mb-1">{{ s.origin.regions|join(" · ") }}</span>
+        <span class="fs-1 fw-semibold lh-1 mb-3">{{ s.product.name|replace(" " ~ s.product.weight_g ~ " g", "") }}</span>
+        <span class="d-flex justify-content-between align-items-center gap-2 p-2 ps-3 rounded-4 seal-strip">
+          <span class="font-mono small">{{ s.lot_code }}</span><span class="badge-foil">Terverifikasi</span>
+        </span>
+      </a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="row g-3 mb-5" aria-labelledby="cara-kerja">
+  <h2 id="cara-kerja" class="visually-hidden">Cara kerja Moela</h2>
+  {% for judul, isi in [
+    ("1. Dicatat di setiap tahap", "Staf mencatat setoran ceri dari petani mitra, pascapanen, roasting, sampai pengemasan. Setiap tahap jadi lot dengan kode sendiri."),
+    ("2. Diperiksa sebelum terbit", "Admin memverifikasi setiap lot. Passport baru terbit setelah seluruh rantainya terverifikasi, dan setiap perubahan disimpan sebagai versi baru."),
+    ("3. Dibuka dari kemasan", "Scan QR atau ketik kode lot di kemasan. Biaya dan data pribadi petani tidak pernah ditampilkan."),
+  ] %}
+    <div class="col-md-4">
+      <div class="card h-100 p-4">
+        <h3 class="h6 fw-semibold mb-2">{{ judul }}</h3>
+        <p class="small text-secondary mb-0">{{ isi }}</p>
       </div>
     </div>
-  </div>
-</div>
+  {% endfor %}
+</section>
 
-<div class="card p-4 mt-2">
-  <p class="kicker mb-3">Catatan rasa contoh</p>
-  <div class="d-flex flex-wrap gap-4">
-    {% for n in notes %}
-    <span class="d-flex align-items-center gap-2">
-      <span class="titik-rasa" style="background: {{ n.hex }}"></span>
-      {{ n.id }} <span class="font-mono text-secondary">{{ n.pct }}%</span>
-    </span>
-    {% endfor %}
-  </div>
+<h2 class="h4 fw-semibold mb-3">Lot terbaru</h2>
+<div class="row g-3">
+  {% for p, s in terbit %}
+    <div class="col-md-6 col-lg-4">
+      <a class="card h-100 overflow-hidden text-decoration-none" href="{{ url_for('public.passport', slug=p.slug) }}">
+        <div class="foil foil-rasa p-3 d-flex flex-column justify-content-between" style="height: 160px; --c1: {{ s.colors[0] }}; --c2: {{ s.colors[1] }}; --c3: {{ s.colors[2] }};">
+          <span class="font-mono small">{{ s.lot_code }}</span>
+          <span class="fs-3 fw-semibold lh-1">{{ s.product.name|replace(" " ~ s.product.weight_g ~ " g", "") }}</span>
+        </div>
+        <div class="p-3 d-flex flex-column gap-2">
+          <div class="d-flex flex-wrap gap-2 small">
+            {% for n in s.notes %}<span class="note-chip"><span class="titik-rasa" style="background: {{ n.hex }}"></span>{{ n.id }}</span>{% endfor %}
+          </div>
+          <span class="small text-secondary">{{ s.origin.regions|join(", ") }} · {{ s.product.weight_g }} g</span>
+        </div>
+      </a>
+    </div>
+  {% else %}
+    <p class="text-secondary">Belum ada Passport yang terbit.</p>
+  {% endfor %}
 </div>
 {% endblock %}

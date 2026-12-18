@@ -4,6 +4,7 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app import services
+from app.angka import baca_bulat
 from app.decorators import role_required
 from app.extensions import db
 from app.models import Lot, LotStatus, LotType, Process, Role
@@ -36,11 +37,15 @@ def ringkasan_biaya(lot):
 @bp.route("/")
 @role_required(Role.ADMIN)
 def index():
-    hitung = lambda *syarat: db.session.execute(db.select(db.func.count(Lot.id)).where(*syarat)).scalar()
+    def hitung(*syarat):
+        return db.session.execute(db.select(db.func.count(Lot.id)).where(*syarat)).scalar()
+
     angka = {
         "draft": hitung(Lot.status == LotStatus.DRAFT),
         "verified": hitung(Lot.status == LotStatus.VERIFIED),
         "kemasan": hitung(Lot.status == LotStatus.VERIFIED, Lot.lot_type == LotType.PACKAGED),
+        "penanda": db.session.execute(
+            db.select(db.func.count(PassportFlag.id)).where(PassportFlag.status == FlagStatus.REPORTED)).scalar(),
     }
     terbaru = db.session.execute(
         db.select(Lot).where(Lot.status == LotStatus.DRAFT).order_by(Lot.id).limit(5)
@@ -54,7 +59,12 @@ def verifikasi():
     daftar = db.session.execute(
         db.select(Lot).where(Lot.status == LotStatus.DRAFT).order_by(Lot.id)
     ).scalars().all()
-    return render_template("admin/verifikasi.html", daftar=daftar)
+    peringatan = {}
+    for lot in daftar:
+        p = services.process_of(lot)
+        if p and (w := services.rendemen_warning(p.process_type, p.input_kg, p.output_kg)):
+            peringatan[lot.id] = w
+    return render_template("admin/verifikasi.html", daftar=daftar, peringatan=peringatan)
 
 
 @bp.route("/lot")
@@ -79,8 +89,10 @@ def lot_detail(code):
     dipakai = db.session.execute(
         db.select(Process).where(Process.source_lot_id == lot.id).order_by(Process.id)
     ).scalars().all()
+    proses = services.process_of(lot)
+    peringatan = services.rendemen_warning(proses.process_type, proses.input_kg, proses.output_kg) if proses else None
     return render_template("admin/lot_detail.html", lot=lot, rantai=services.trace(lot),
-                           proses=services.process_of(lot), dipakai=dipakai,
+                           proses=proses, dipakai=dipakai, peringatan=peringatan,
                            tersedia=services.available_kg(lot), biaya=ringkasan_biaya(lot),
                            form=VerifikasiForm(), batal=BatalForm())
 
@@ -98,10 +110,14 @@ def verifikasi_lot(code):
     for r in lot.receipts:
         isian = request.form.get(f"harga-{r.id}", "").strip()
         if isian:
-            if not isian.isdigit():
-                flash("Harga per kg harus angka bulat tanpa titik.", "danger")
+            try:
+                nilai = baca_bulat(isian)
+            except ValueError:
+                nilai = None
+            if nilai is None or nilai < 0:
+                flash("Harga per kg harus angka bulat, contoh 12.000.", "danger")
                 return redirect(url_for("admin.lot_detail", code=code))
-            harga[r.id] = int(isian)
+            harga[r.id] = nilai
     try:
         services.verify_lot(lot, current_user, process_cost_idr=form.process_cost_idr.data, receipt_prices=harga)
     except ServiceError as e:
@@ -249,3 +265,79 @@ def pengguna_status(user_id):
         else:
             flash(f"Akun {target.username} sekarang {'aktif' if target.is_active else 'nonaktif'}.", "success")
     return redirect(url_for("admin.pengguna"))
+
+
+
+# Coffee Passport
+
+from app.models import FlagSource, FlagStatus, Passport, PassportFlag  # noqa: E402
+from .forms import KeputusanForm, TerbitForm  # noqa: E402
+
+
+@bp.route("/passport")
+@role_required(Role.ADMIN)
+def passport():
+    lots_kemasan = db.session.execute(
+        db.select(Lot).where(Lot.lot_type == LotType.PACKAGED, Lot.status == LotStatus.VERIFIED).order_by(Lot.id.desc())
+    ).scalars().all()
+    daftar = []
+    for lot in lots_kemasan:
+        p = db.session.execute(db.select(Passport).filter_by(lot_id=lot.id)).scalar_one_or_none()
+        daftar.append((lot, p, services.published_version(p) if p else None))
+    return render_template("admin/passport.html", daftar=daftar)
+
+
+@bp.route("/passport/<code>", methods=["GET", "POST"])
+@role_required(Role.ADMIN)
+def passport_detail(code):
+    lot = cari_lot(code)
+    p = db.session.execute(db.select(Passport).filter_by(lot_id=lot.id)).scalar_one_or_none()
+    form = TerbitForm()
+    if form.validate_on_submit():
+        try:
+            versi = services.publish_passport(lot, current_user, form.change_note.data)
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash(f"Passport {lot.code} versi {versi.version_no} terbit.", "success")
+        return redirect(url_for("admin.passport_detail", code=code))
+
+    pratinjau, galat = None, None
+    try:
+        pratinjau = services.build_snapshot(lot)
+    except ServiceError as e:
+        galat = str(e)
+    return render_template("admin/passport_detail.html", lot=lot, p=p, form=form, pratinjau=pratinjau, galat=galat,
+                           terbit=services.published_version(p) if p else None, keputusan=KeputusanForm())
+
+
+@bp.route("/penanda")
+@role_required(Role.ADMIN)
+def penanda():
+    # Saring berdasarkan asal laporan (Staf atau konsumen) dan status
+    asal = request.args.get("asal")
+    status = request.args.get("status")
+    q = db.select(PassportFlag).order_by(PassportFlag.id.desc())
+    if asal in FlagSource.__members__:
+        q = q.where(PassportFlag.source == FlagSource[asal])
+    if status in FlagStatus.__members__:
+        q = q.where(PassportFlag.status == FlagStatus[status])
+    daftar = db.session.execute(q).scalars().all()
+    return render_template("admin/penanda.html", daftar=daftar, keputusan=KeputusanForm(), asal=asal, status=status)
+
+
+@bp.route("/penanda/<int:flag_id>", methods=["POST"])
+@role_required(Role.ADMIN)
+def penanda_putuskan(flag_id):
+    flag = db.session.get(PassportFlag, flag_id) or abort(404)
+    form = KeputusanForm()
+    if form.validate_on_submit():
+        try:
+            services.decide_flag(flag, current_user, FlagStatus[form.status.data], form.note.data)
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash("Keputusan penanda tersimpan.", "success")
+    else:
+        flash("Tulis catatan keputusan.", "danger")
+    return redirect(url_for("admin.penanda"))

@@ -20,6 +20,11 @@ def now_wib():
     return datetime.now(WIB)
 
 
+def hari_ini():
+    """Tanggal hari ini menurut WIB, apa pun zona waktu server."""
+    return now_wib().date()
+
+
 # ---------- Pilihan status dan jenis ----------
 
 class Role(enum.Enum):
@@ -67,6 +72,11 @@ class FlagSection(enum.Enum):
     PROFIL = "PROFIL"
     ASAL = "ASAL"
     PERJALANAN = "PERJALANAN"
+
+
+class FlagSource(enum.Enum):
+    STAF = "STAF"  # dilaporkan Staf yang sudah masuk
+    KONSUMEN = "KONSUMEN"  # dilaporkan pengunjung halaman Passport, tanpa akun
 
 
 class FlagStatus(enum.Enum):
@@ -223,11 +233,13 @@ class PassportFlag(db.Model):
     section = db.Column(db.Enum(FlagSection), nullable=False)
     status = db.Column(db.Enum(FlagStatus), nullable=False, default=FlagStatus.REPORTED)
     report_note = db.Column(db.Text, nullable=False)
-    reported_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    source = db.Column(db.Enum(FlagSource), nullable=False, default=FlagSource.STAF)
+    # Kosong untuk laporan konsumen. Data pribadi konsumen (nama, email, IP) tidak disimpan.
+    reported_by = db.Column(db.Integer, db.ForeignKey("users.id"))
     reported_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now_wib)
     decided_by = db.Column(db.Integer, db.ForeignKey("users.id"))
     decided_at = db.Column(db.DateTime(timezone=True))
     decision_note = db.Column(db.Text)
 
     passport = db.relationship("Passport", back_populates="flags")
-    
+    reporter = db.relationship("User", foreign_keys=[reported_by])

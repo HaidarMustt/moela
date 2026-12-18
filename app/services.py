@@ -7,14 +7,14 @@ aturan yang sama.
 Kalau aturan dilanggar, fungsi melempar ServiceError berisi pesan untuk
 pengguna. Route tinggal menangkapnya lalu menampilkan pesannya.
 """
-from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 from .extensions import db
 from .models import (CherryReceipt, Lot, LotStatus, LotType, Process, ProcessStatus,
-                     ProcessType, Role, now_wib)
+                     ProcessType, Role, hari_ini, now_wib)
 
 
 class ServiceError(Exception):
@@ -53,21 +53,47 @@ def _kg(nilai, nama):
 
 def _next_code(prefix, model, year):
     """Cari nomor terbesar untuk prefix dan tahun ini, lalu tambah satu.
-    Contoh: PAN-2026-007 sudah ada, berarti kode berikutnya PAN-2026-008."""
+    Contoh: PAN-2026-007 sudah ada, berarti kode berikutnya PAN-2026-008.
+
+    Nomor dibandingkan sebagai ANGKA. Membandingkan teks salah setelah nomor
+    mencapai 1000, karena "PAN-2026-999" dianggap lebih besar dari "PAN-2026-1000".
+    Dengan urutan panjang dulu lalu isi, kode terpanjang pasti nomor terbesar."""
     awalan = f"{prefix}-{year}-"
     terakhir = db.session.execute(
-        db.select(func.max(model.code)).where(model.code.like(awalan + "%"))
+        db.select(model.code).where(model.code.like(awalan + "%"))
+        .order_by(func.length(model.code).desc(), model.code.desc()).limit(1)
     ).scalar()
     nomor = int(terakhir.rsplit("-", 1)[1]) + 1 if terakhir else 1
     return f"{awalan}{nomor:03d}"
 
 
 def next_lot_code(lot_type, year=None):
-    return _next_code(PREFIX[lot_type], Lot, year or date.today().year)
+    return _next_code(PREFIX[lot_type], Lot, year or hari_ini().year)
 
 
 def next_process_code(year=None):
-    return _next_code("PRC", Process, year or date.today().year)
+    return _next_code("PRC", Process, year or hari_ini().year)
+
+
+PERCOBAAN_KODE = 5
+
+
+def _simpan_dengan_kode_unik(buat):
+    """Jalankan buat() lalu commit. Kalau dua orang menyimpan bersamaan dan kodenya
+    kembar (IntegrityError), batalkan lalu ulangi supaya kode dihitung lagi.
+    buat() harus menambahkan semua objek ke sesi dan mengembalikan hasilnya."""
+    for percobaan in range(PERCOBAAN_KODE):
+        try:
+            hasil = buat()
+            db.session.commit()
+            return hasil
+        except IntegrityError:
+            db.session.rollback()
+            if percobaan == PERCOBAAN_KODE - 1:
+                raise ServiceError("Nomor lot sedang dipakai orang lain. Coba simpan lagi.")
+        except Exception:
+            db.session.rollback()
+            raise
 
 
 # ---------- Stok ----------
@@ -100,8 +126,11 @@ def create_cherry_lot(receipts, harvest_date, user):
         raise ServiceError("Cuma Staf Perkebunan yang boleh mencatat penerimaan ceri.")
     if not receipts:
         raise ServiceError("Isi minimal satu setoran.")
+    _cek_tidak_di_masa_depan(harvest_date, "Tanggal panen")
+    for r in receipts:
+        _cek_tidak_di_masa_depan(r["receive_date"], "Tanggal setoran")
 
-    try:
+    def buat():
         lot = Lot(code=next_lot_code(LotType.CHERRY, harvest_date.year), lot_type=LotType.CHERRY,
                   status=LotStatus.DRAFT, quantity_kg=NOL, harvest_date=harvest_date, created_by=user.id)
         db.session.add(lot)
@@ -113,11 +142,72 @@ def create_cherry_lot(receipts, harvest_date, user):
                                          quantity_kg=kg, price_per_kg_idr=r.get("price_per_kg_idr"),
                                          varieties=r.get("varieties"), created_by=user.id))
         lot.quantity_kg = total  # berat lot = jumlah semua setoran
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        raise
-    return lot
+        db.session.flush()  # kode kembar ketahuan di sini
+        return lot
+
+    return _simpan_dengan_kode_unik(buat)
+
+
+# ---------- Validasi tanggal, kemasan, rendemen ----------
+
+TOLERANSI_KEMASAN = Decimal("0.10")  # selisih berat kemasan dan output yang masih wajar
+
+# Rentang rendemen (output / input) yang lazim per proses. Di luarnya cuma diberi peringatan.
+RENDEMEN_WAJAR = {
+    ProcessType.PASCAPANEN: (Decimal("10"), Decimal("35")),   # ceri ke green bean
+    ProcessType.ROASTING: (Decimal("70"), Decimal("95")),     # green bean ke roasted
+    ProcessType.PENGEMASAN: (Decimal("90"), Decimal("100")),  # roasted ke kemasan
+}
+
+
+def _cek_tidak_di_masa_depan(tanggal, nama):
+    if tanggal > hari_ini():
+        raise ServiceError(f"{nama} tidak boleh di masa depan.")
+
+
+def tanggal_lot(lot):
+    """Tanggal lot terbentuk: tanggal panen (ceri) atau tanggal proses yang menghasilkannya."""
+    if lot.lot_type == LotType.CHERRY:
+        return lot.harvest_date
+    proses = process_of(lot)
+    return proses.process_date if proses else None
+
+
+def _cek_tanggal_proses(source_lot, process_date):
+    _cek_tidak_di_masa_depan(process_date, "Tanggal proses")
+    asal = tanggal_lot(source_lot)
+    if asal and process_date < asal:
+        raise ServiceError(f"Tanggal proses tidak boleh sebelum lot sumber {source_lot.code} "
+                           f"terbentuk ({asal.strftime('%d-%m-%Y')}).")
+
+
+def _cek_jumlah_kemasan(product_id, jumlah, output_kg):
+    """Berat semua kemasan (jumlah x gram produk) harus mendekati output kg."""
+    from .models import Product
+    produk = db.session.get(Product, product_id)
+    if produk is None:
+        raise ServiceError("Produk tidak ditemukan.")
+    total = Decimal(jumlah) * Decimal(produk.weight_g) / 1000
+    if abs(total - output_kg) > output_kg * TOLERANSI_KEMASAN:
+        raise ServiceError(f"{jumlah} kemasan {produk.weight_g} g berat totalnya {total.normalize():f} kg, "
+                           f"sedangkan output {output_kg} kg. Periksa lagi jumlah kemasan atau outputnya.")
+
+
+def rendemen_persen(input_kg, output_kg):
+    if not input_kg:
+        return None
+    return (Decimal(output_kg) / Decimal(input_kg) * 100).quantize(Decimal("0.1"))
+
+
+def rendemen_warning(process_type, input_kg, output_kg):
+    """Teks peringatan kalau rendemen di luar rentang lazim, selain itu None.
+    Cuma peringatan: data tetap tersimpan, Admin yang memeriksanya saat verifikasi."""
+    persen = rendemen_persen(input_kg, output_kg)
+    bawah, atas = RENDEMEN_WAJAR[process_type]
+    if persen is None or bawah <= persen <= atas:
+        return None
+    teks = str(persen).replace(".", ",")
+    return f"Rendemen {teks}% tidak biasa (lazimnya {bawah}-{atas}%). Pastikan angka input dan output sudah benar."
 
 
 # ---------- Proses ----------
@@ -142,11 +232,14 @@ def record_process(source_lot, process_type, input_kg, output_kg, process_date, 
     if keluar > masuk:
         raise ServiceError("Output tidak boleh lebih besar dari input.")
 
+    _cek_tanggal_proses(source_lot, process_date)
+
     if process_type == ProcessType.PENGEMASAN:
         if not product_id or not package_count or int(package_count) <= 0:
             raise ServiceError("Pengemasan butuh produk dan jumlah kemasan.")
+        _cek_jumlah_kemasan(product_id, int(package_count), keluar)
 
-    try:
+    def buat():
         hasil = Lot(code=next_lot_code(jenis_hasil, process_date.year), lot_type=jenis_hasil,
                     status=LotStatus.DRAFT, quantity_kg=keluar, created_by=user.id,
                     product_id=product_id, package_count=int(package_count) if package_count else None)
@@ -156,11 +249,10 @@ def record_process(source_lot, process_type, input_kg, output_kg, process_date, 
                          source_lot_id=source_lot.id, output_lot_id=hasil.id, input_kg=masuk, output_kg=keluar,
                          process_date=process_date, notes=notes, created_by=user.id)
         db.session.add(proses)
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        raise
-    return proses
+        db.session.flush()  # kode kembar ketahuan di sini
+        return proses
+
+    return _simpan_dengan_kode_unik(buat)
 
 
 def process_of(lot):
@@ -311,3 +403,166 @@ def set_user_active(target, admin, active):
     target.is_active = active
     db.session.commit()
     return target
+
+
+
+
+# ---------- Coffee Passport ----------
+
+# Kunci yang TIDAK BOLEH ada di snapshot. Dicek setiap kali terbit.
+KUNCI_RAHASIA = {"price_per_kg_idr", "process_cost_idr", "price_idr", "hpp", "margin", "cost", "farmer_name"}
+
+
+def _cek_bersih(data):
+    """Telusuri seluruh isi snapshot dan pastikan tidak ada data biaya atau nama petani."""
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if k in KUNCI_RAHASIA:
+                raise ServiceError(f"Snapshot berisi data rahasia ({k}).")
+            _cek_bersih(v)
+    elif isinstance(data, list):
+        for v in data:
+            _cek_bersih(v)
+
+
+def build_snapshot(lot):
+    """Isi Passport yang akan dilihat konsumen. Cuma data yang boleh publik."""
+    from . import flavor
+    rantai = trace(lot)
+    ceri = rantai[0]
+    kebun = [r.farm for r in ceri.receipts]
+    produk = lot.product
+    notes = produk.flavor_notes if produk else []
+
+    perjalanan = []
+    for lot_rantai in rantai:
+        p = process_of(lot_rantai)
+        tanggal = (p.process_date if p else lot_rantai.harvest_date)
+        perjalanan.append({"stage": lot_rantai.lot_type.value, "code": lot_rantai.code, "method": p.method if p else None,
+                           "date": tanggal.isoformat() if tanggal else None, "kg": str(lot_rantai.quantity_kg)})
+
+    tinggi = [k.altitude_min for k in kebun if k.altitude_min] + [k.altitude_max for k in kebun if k.altitude_max]
+    varietas = sorted({v.strip() for r in ceri.receipts for v in (r.varieties or r.farm.varieties or "").split(",") if v.strip()})
+    snapshot = {
+        "lot_code": lot.code,
+        "product": {"name": produk.name if produk else lot.code, "weight_g": produk.weight_g if produk else None,
+                    "description": {"id": produk.description_id if produk else "", "en": produk.description_en if produk else ""}},
+        "notes": flavor.describe(notes),
+        "colors": flavor.lot_colors(notes) if notes else ["#9a73b8", "#e5b40e", "#95b338"],
+        "origin": {
+            "regions": sorted({k.region for k in kebun}),
+            "groups": sorted({k.group_name for k in kebun if k.group_name}),
+            "farmer_count": len({k.id for k in kebun}),
+            "altitude": [min(tinggi), max(tinggi)] if tinggi else None,
+            "varieties": varietas,
+            "harvest_date": ceri.harvest_date.isoformat() if ceri.harvest_date else None,
+        },
+        "journey": perjalanan,
+        "package_count": lot.package_count,
+    }
+    _cek_bersih(snapshot)
+    return snapshot
+
+
+def published_version(passport):
+    from .models import VersionStatus
+    return next((v for v in passport.versions if v.status == VersionStatus.PUBLISHED), None)
+
+
+def publish_passport(lot, admin, change_note=None):
+    """Terbitkan Passport (versi 1) atau versi baru.
+    Versi baru wajib change_note, mengarsipkan versi lama, dan menyelesaikan penanda OPEN."""
+    from .models import FlagStatus, Passport, PassportVersion, VersionStatus
+    if admin.role != Role.ADMIN:
+        raise ServiceError("Cuma Admin yang boleh menerbitkan Passport.")
+    if lot.lot_type != LotType.PACKAGED or lot.status != LotStatus.VERIFIED:
+        raise ServiceError("Passport cuma untuk lot kemasan yang sudah diverifikasi.")
+
+    passport = db.session.execute(db.select(Passport).filter_by(lot_id=lot.id)).scalar_one_or_none()
+    lama = published_version(passport) if passport else None
+    if lama and not (change_note and change_note.strip()):
+        raise ServiceError("Tulis catatan perubahan untuk versi baru.")
+
+    snapshot = build_snapshot(lot)
+    try:
+        if passport is None:
+            passport = Passport(lot_id=lot.id, slug=lot.code.lower())
+            db.session.add(passport)
+            db.session.flush()
+        if lama:
+            lama.status = VersionStatus.ARCHIVED
+        nomor = max((v.version_no for v in passport.versions), default=0) + 1
+        versi = PassportVersion(passport_id=passport.id, version_no=nomor, status=VersionStatus.PUBLISHED,
+                                snapshot_json=snapshot, change_note=(change_note or "Terbit pertama").strip(),
+                                published_by=admin.id)
+        db.session.add(versi)
+        for f in passport.flags:
+            if f.status == FlagStatus.OPEN:
+                f.status = FlagStatus.RESOLVED
+                f.decided_by = admin.id
+                f.decided_at = now_wib()
+                f.decision_note = f"Diperbaiki di versi {nomor}."
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return versi
+
+
+BATAS_CATATAN = 500
+
+
+def _simpan_penanda(passport, section, note, **kolom):
+    from .models import PassportFlag
+    if passport is None or not published_version(passport):
+        raise ServiceError("Passport ini belum terbit.")
+    note = (note or "").strip()
+    if not note:
+        raise ServiceError("Jelaskan apa yang salah.")
+    if len(note) > BATAS_CATATAN:
+        raise ServiceError(f"Penjelasan maksimal {BATAS_CATATAN} karakter.")
+    flag = PassportFlag(passport_id=passport.id, section=section, report_note=note, **kolom)
+    db.session.add(flag)
+    db.session.commit()
+    return flag
+
+
+def report_flag(passport, user, section, note):
+    """Staf melaporkan data Passport yang menurutnya salah."""
+    from .models import FlagSource
+    if user.role != Role.STAF:
+        raise ServiceError("Penanda dilaporkan oleh Staf.")
+    return _simpan_penanda(passport, section, note, source=FlagSource.STAF, reported_by=user.id)
+
+
+def report_public_flag(passport, section, note):
+    """Konsumen melaporkan data Passport dari halaman publik.
+    Statusnya REPORTED, jadi tidak ada yang disembunyikan sampai Admin memutuskan.
+    Tidak ada data pribadi yang disimpan."""
+    from .models import FlagSource
+    return _simpan_penanda(passport, section, note, source=FlagSource.KONSUMEN, reported_by=None)
+
+
+def decide_flag(flag, admin, new_status, note):
+    """Admin memutuskan penanda: REPORTED -> OPEN/REJECTED, OPEN -> RESOLVED.
+    Selama OPEN, bagian Passport itu disembunyikan dari konsumen."""
+    from .models import FlagStatus
+    if admin.role != Role.ADMIN:
+        raise ServiceError("Cuma Admin yang boleh memutuskan penanda.")
+    boleh = {FlagStatus.REPORTED: {FlagStatus.OPEN, FlagStatus.REJECTED}, FlagStatus.OPEN: {FlagStatus.RESOLVED}}
+    if new_status not in boleh.get(flag.status, set()):
+        raise ServiceError(f"Penanda {flag.status.value} tidak bisa diubah jadi {new_status.value}.")
+    if not note or not note.strip():
+        raise ServiceError("Tulis catatan keputusan.")
+    flag.status = new_status
+    flag.decided_by = admin.id
+    flag.decided_at = now_wib()
+    flag.decision_note = note.strip()
+    db.session.commit()
+    return flag
+
+
+def hidden_sections(passport):
+    """Bagian Passport yang sedang disembunyikan karena penanda OPEN."""
+    from .models import FlagStatus
+    return {f.section.value for f in passport.flags if f.status == FlagStatus.OPEN}

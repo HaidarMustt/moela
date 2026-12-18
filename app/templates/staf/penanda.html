@@ -1,0 +1,39 @@
+{% extends "internal.html" %}
+{% from "_macros.html" import field %}
+
+{% block title %}Laporkan penanda · Staf Moela{% endblock %}
+{% block nav %}{% include "staf/_nav.html" %}{% endblock %}
+{% block kicker %}Staf{% endblock %}
+{% block heading %}Laporkan penanda{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    {% if ada_passport %}
+    <form method="post" class="card p-4" novalidate>
+      {{ form.hidden_tag() }}
+      <p class="small text-secondary">Kalau kamu menemukan data Passport yang salah, laporkan di sini. Admin yang memutuskan.</p>
+      {{ field(form.passport_id) }}
+      {{ field(form.section) }}
+      {{ field(form.report_note) }}
+      {{ form.submit(class="btn btn-primary") }}
+    </form>
+    {% else %}
+      <div class="card p-4"><p class="mb-0">Belum ada Passport yang terbit.</p></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Laporanmu</h2>
+      {% for f in milik_saya %}
+        <div class="border-top py-2 small">
+          <span class="font-mono">{{ f.passport.lot.code }}</span> · {{ f.section.value|title }} · {{ LABEL_PENANDA[f.status.value] }}
+          <br>{{ f.report_note }}
+        </div>
+      {% else %}
+        <p class="text-secondary mb-0">Belum ada laporan.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

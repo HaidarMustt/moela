@@ -1,7 +1,7 @@
-from flask import flash, redirect, render_template, request, url_for
+from flask import current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models import Role, User
 from . import bp
 from .forms import LoginForm
@@ -13,6 +13,8 @@ def halaman_awal(user):
 
 
 @bp.route("/masuk", methods=["GET", "POST"])
+@limiter.limit(lambda: current_app.config["BATAS_LOGIN"], methods=["POST"],
+               deduct_when=lambda respons: respons.status_code == 200)  # cuma percobaan gagal yang dihitung
 def login():
     if current_user.is_authenticated:
         return redirect(halaman_awal(current_user))

@@ -8,21 +8,27 @@
 
 {% block content %}
 <div class="row g-3 mb-3">
-  <div class="col-md-4">
+  <div class="col-md-6 col-xl-3">
     <a class="foil stiker p-4 d-block text-decoration-none h-100" href="{{ url_for('admin.verifikasi') }}" style="--c1: #e5b40e; --c2: #bd3931; --c3: #9a73b8;">
       <p class="kicker mb-1">Menunggu verifikasi</p>
       <p class="display-5 fw-semibold lh-1 mb-0">{{ angka.draft }}</p>
     </a>
   </div>
-  <div class="col-md-4"><div class="card p-4 h-100"><p class="kicker text-secondary mb-1">Lot terverifikasi</p><p class="display-5 fw-semibold lh-1 mb-0">{{ angka.verified }}</p></div></div>
-  <div class="col-md-4"><div class="card p-4 h-100"><p class="kicker text-secondary mb-1">Lot kemasan siap terbit</p><p class="display-5 fw-semibold lh-1 mb-0">{{ angka.kemasan }}</p></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card p-4 h-100"><p class="kicker text-secondary mb-1">Lot terverifikasi</p><p class="display-5 fw-semibold lh-1 mb-0">{{ angka.verified }}</p></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card p-4 h-100"><p class="kicker text-secondary mb-1">Lot kemasan siap terbit</p><p class="display-5 fw-semibold lh-1 mb-0">{{ angka.kemasan }}</p></div></div>
+  <div class="col-md-6 col-xl-3">
+    <a class="card p-4 h-100 d-block text-decoration-none" href="{{ url_for('admin.penanda', status='REPORTED') }}">
+      <p class="kicker text-secondary mb-1">Laporan penanda baru</p>
+      <p class="display-5 fw-semibold lh-1 mb-0">{{ angka.penanda }}</p>
+    </a>
+  </div>
 </div>
 
 <div class="card p-4">
   <h2 class="h5 fw-semibold">Draft paling lama</h2>
   {% for lot in terbaru %}
     <a class="d-flex justify-content-between py-2 border-top text-decoration-none" href="{{ url_for('admin.lot_detail', code=lot.code) }}">
-      <span class="font-mono">{{ lot.code }}</span><span>{{ jenis_lot(lot.lot_type) }} · {{ lot.quantity_kg }} kg · {{ lot.creator.full_name }}</span>
+      <span class="font-mono">{{ lot.code }}</span><span>{{ jenis_lot(lot.lot_type) }} · {{ lot.quantity_kg|kg }} · {{ lot.creator.full_name }}</span>
     </a>
   {% else %}
     <p class="text-secondary mb-0">Semua lot sudah diperiksa.</p>

@@ -6,3 +6,5 @@
   <a class="nav-link {{ 'active' if aktif == 'staf.catat_proses' }}" href="{{ url_for('staf.catat_proses') }}">Catat proses</a>
 {% endif %}
 <a class="nav-link {{ 'active' if aktif in ('staf.lots', 'staf.lot_detail') }}" href="{{ url_for('staf.lots') }}">Semua lot</a>
+
+<a class="nav-link {{ 'active' if aktif == 'staf.penanda' }}" href="{{ url_for('staf.penanda') }}">Laporkan penanda</a>

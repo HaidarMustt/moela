@@ -28,8 +28,8 @@
           <tr>
             <td><a class="font-mono" href="{{ url_for('staf.lot_detail', code=lot.code) }}">{{ lot.code }}</a></td>
             <td>{{ jenis_lot(lot.lot_type) }}</td>
-            <td class="text-end">{{ lot.quantity_kg }} kg</td>
-            <td class="text-end">{{ kg if lot.status.value == "VERIFIED" else "-" }}</td>
+            <td class="text-end">{{ lot.quantity_kg|kg }}</td>
+            <td class="text-end">{{ kg|kg if lot.status.value == "VERIFIED" else "-" }}</td>
             <td>{{ status_lot(lot.status) }}</td>
           </tr>
         {% else %}

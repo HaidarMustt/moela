@@ -15,10 +15,20 @@
   /* Bootstrap pakai warna dan font kita */
   --bs-body-font-family: "Inter Tight", Inter, system-ui, sans-serif;
   --bs-body-color: var(--moela-navy);
-  --bs-body-bg: var(--moela-bg);
+  --bs-body-bg: #ffffff;
+  --bs-tertiary-bg: var(--moela-bg);
   --bs-border-color: var(--moela-line);
   --bs-link-color-rgb: 43, 47, 94;
   --bs-link-hover-color-rgb: 29, 27, 25;
+}
+
+body {
+  background: var(--moela-bg);
+}
+
+a {
+  text-decoration-color: rgba(43, 47, 94, 0.3);
+  text-underline-offset: 3px;
 }
 
 .font-mono {
@@ -47,6 +57,28 @@
   --bs-btn-active-border-color: #181a38;
 }
 
+.btn-outline-primary {
+  --bs-btn-color: var(--moela-navy);
+  --bs-btn-border-color: rgba(43, 47, 94, 0.35);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--moela-navy);
+  --bs-btn-hover-border-color: var(--moela-navy);
+  --bs-btn-active-bg: #1f2246;
+  --bs-btn-active-border-color: #1f2246;
+  --bs-btn-active-color: #fff;
+}
+
+.form-control,
+.form-select {
+  border-color: var(--moela-line);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--moela-navy);
+  box-shadow: 0 0 0 0.2rem rgba(43, 47, 94, 0.15);
+}
+
 .btn {
   border-radius: 999px;
   padding-inline: 1.1rem;
@@ -69,30 +101,42 @@
   position: relative;
   overflow: hidden;
   color: var(--moela-navy);
+  background-color: #f4f2f8;
   background-image:
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.2) 0 2px, rgba(255, 255, 255, 0) 2px 7px),
-    radial-gradient(120% 80% at 20% 15%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 45%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0 2px, rgba(255, 255, 255, 0) 2px 8px),
+    radial-gradient(110% 70% at 18% 12%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 50%),
     linear-gradient(135deg,
-      color-mix(in srgb, var(--c1) 55%, white) 0%,
-      var(--foil-biru) 20%,
-      color-mix(in srgb, var(--c2) 55%, white) 38%,
-      var(--foil-ungu) 55%,
-      color-mix(in srgb, var(--c3) 55%, white) 72%,
-      var(--foil-hijau) 88%,
-      color-mix(in srgb, var(--c1) 55%, white) 100%);
-  background-size: 100% 100%, 100% 100%, 240% 240%;
+      color-mix(in oklab, var(--c1) 42%, white) 0%,
+      var(--foil-biru) 22%,
+      color-mix(in oklab, var(--c2) 38%, white) 40%,
+      var(--foil-ungu) 58%,
+      color-mix(in oklab, var(--c3) 42%, white) 76%,
+      var(--foil-hijau) 92%);
+  background-size: 100% 100%, 100% 100%, 220% 220%;
+  /* Browser baru: tiap warna lot dibuat pastel dengan terang yang sama (oklch 0.86),
+     jadi cokelat tua jadi peach muda, bukan abu-abu. Browser lama pakai baris di atas. */
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0 2px, rgba(255, 255, 255, 0) 2px 8px),
+    radial-gradient(110% 70% at 18% 12%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 50%),
+    linear-gradient(135deg,
+      oklch(from var(--c1) 0.86 calc(c * 0.55 + 0.03) h) 0%,
+      var(--foil-biru) 22%,
+      oklch(from var(--c2) 0.88 calc(c * 0.55 + 0.03) h) 40%,
+      var(--foil-ungu) 58%,
+      oklch(from var(--c3) 0.86 calc(c * 0.55 + 0.03) h) 76%,
+      var(--foil-hijau) 92%);
   animation: foil-geser 9s ease-in-out infinite alternate;
 }
 
-/* Pola guilloche: lingkaran tipis berulang dari dua titik, jadi saling silang */
+/* Pola guilloche: lingkaran tipis dari dua titik, cukup samar supaya tidak jadi moire */
 .foil::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   background-image:
-    repeating-radial-gradient(circle at 20% 30%, rgba(43, 47, 94, 0.13) 0 1px, transparent 1px 9px),
-    repeating-radial-gradient(circle at 80% 70%, rgba(43, 47, 94, 0.10) 0 1px, transparent 1px 11px);
+    repeating-radial-gradient(circle at 15% 20%, rgba(43, 47, 94, 0.07) 0 1px, transparent 1px 14px),
+    repeating-radial-gradient(circle at 85% 80%, rgba(43, 47, 94, 0.05) 0 1px, transparent 1px 17px);
 }
 
 /* Isi di dalam foil harus di atas pola */
@@ -138,7 +182,6 @@
   border: 1px solid rgba(43, 47, 94, 0.3);
 }
 
-
 /* ---------- Ruang Admin dan Staf ---------- */
 .sidebar {
   flex: none;
@@ -176,4 +219,257 @@
   font-weight: 600;
   background: var(--moela-navy);
   color: #fff;
+}
+
+/* ---------- Passport konsumen ---------- */
+.passport {
+  max-width: 480px;
+}
+
+.passport-hero {
+  min-height: 500px;
+  border-radius: 0 0 28px 28px;
+}
+
+@media (min-width: 520px) {
+  .passport {
+    padding-top: 1rem;
+  }
+  .passport-hero {
+    border-radius: 28px;
+  }
+}
+
+.passport-name {
+  font-size: 3.4rem;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.lang-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.lang-switch a {
+  min-width: 44px;
+  padding: 0.35rem 0;
+  border-radius: 999px;
+  text-align: center;
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  text-decoration: none;
+  color: var(--moela-navy);
+}
+
+.lang-switch a[aria-current] {
+  background: #fff;
+}
+
+.orb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.12), inset 0 6px 10px rgba(255, 255, 255, 0.35);
+}
+
+.timeline li {
+  position: relative;
+}
+
+.timeline-dot {
+  width: 12px;
+  height: 12px;
+  margin-top: 6px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.timeline li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 22px;
+  bottom: 0;
+  width: 2px;
+  background: var(--moela-line);
+}
+
+.flag-box {
+  background: #fff7e8;
+  color: #6b4508;
+}
+
+.seal-strip {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.info-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.info-grid div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 0.75rem;
+}
+
+.info-grid dt {
+  font-weight: 400;
+  color: var(--moela-muted);
+}
+
+.info-grid dd {
+  margin: 0;
+}
+
+.info-grid dd span {
+  display: block;
+  color: var(--moela-muted);
+  font-size: 0.875rem;
+}
+
+.passport .input-group > .form-control {
+  border-radius: 999px 0 0 999px;
+}
+
+.passport .input-group > .btn {
+  border-radius: 0 999px 999px 0;
+}
+
+/* ---------- Landing ---------- */
+.cari-kode.input-group > .form-control {
+  border-radius: 999px 0 0 999px;
+  padding-left: 1.25rem;
+}
+
+.cari-kode.input-group > .btn {
+  border-radius: 0 999px 999px 0;
+}
+
+.sticker-tilt {
+  transform: rotate(-3deg);
+  transition: transform 0.4s ease;
+}
+
+.sticker-tilt:hover {
+  transform: rotate(0deg) translateY(-4px);
+}
+
+.note-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--moela-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker-tilt,
+  .sticker-tilt:hover {
+    transform: none;
+  }
+}
+
+
+/* ---------- Foil rasa ----------
+   Dipakai bersama .foil di tempat yang mewakili satu lot (Passport, kartu lot, produk).
+   Dasarnya perak seperti stiker hologram. Kilau warnanya (siluet pelangi) diganti
+   warna catatan rasa lot: --c1 porsi terbesar, lalu --c2, lalu --c3. */
+.foil-rasa {
+  --s1: color-mix(in srgb, var(--c1) 55%, transparent);
+  --s2: color-mix(in srgb, var(--c2) 50%, transparent);
+  --s3: color-mix(in srgb, var(--c3) 50%, transparent);
+  background-color: #dfe2e8;
+  background-image:
+    /* garis serat logam halus */
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
+    /* kilau putih seperti pantulan lampu */
+    radial-gradient(70% 45% at 25% 18%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 60%),
+    /* siluet warna rasa yang bergeser */
+    linear-gradient(115deg, transparent 0%, var(--s1) 14%, transparent 27%, var(--s2) 40%, transparent 52%, var(--s3) 64%, transparent 76%, var(--s1) 90%, transparent 100%),
+    /* dasar perak */
+    linear-gradient(160deg, #f6f7f9 0%, #c9cdd6 22%, #eef0f4 42%, #b8bdc8 62%, #e9ebf0 80%, #cfd3dc 100%);
+  background-size: 100% 100%, 100% 100%, 150% 150%, 100% 100%;
+  animation: foil-rasa-geser 9s ease-in-out infinite alternate;
+}
+
+@supports (color: oklch(from red l c h)) {
+  .foil-rasa {
+    /* warna rasa diangkat sedikit lebih terang supaya tulisan navy tetap terbaca */
+    --s1: oklch(from var(--c1) 0.74 calc(c * 1.1 + 0.03) h / 0.62);
+    --s2: oklch(from var(--c2) 0.76 calc(c * 1.1 + 0.03) h / 0.55);
+    --s3: oklch(from var(--c3) 0.76 calc(c * 1.1 + 0.03) h / 0.55);
+  }
+}
+
+@keyframes foil-rasa-geser {
+  from { background-position: 0 0, 0 0, 0% 20%, 0 0; }
+  to { background-position: 0 0, 0 0, 100% 80%, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foil-rasa { animation: none; }
+}
+/* Jebakan bot di form laporan konsumen: keluar layar, bukan display:none, supaya bot tetap mengisinya */
+.jebakan {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ---------- Menu di HP ---------- */
+@media (max-width: 991.98px) {
+  /* Sidebar jadi laci dari kiri. Bootstrap mengatur posisinya lewat .offcanvas-lg */
+  .sidebar.offcanvas-lg {
+    width: min(300px, 85vw);
+    overflow-y: auto;
+    border-radius: 0 20px 20px 0;
+  }
+  .topbar {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 1020;
+  }
+}
+
+/* ---------- Rantai lot (halaman internal) ---------- */
+.rantai .timeline-dot {
+  background: var(--moela-navy);
+  opacity: 0.45;
+}
+
+.rantai .timeline-dot-ini {
+  opacity: 1;
+  box-shadow: 0 0 0 4px rgba(43, 47, 94, 0.18);
+}
+
+/* ---------- Zona berbahaya ---------- */
+.zona-bahaya {
+  border: 1px solid rgba(220, 53, 69, 0.28);
+  box-shadow: none;
+  background: #fff;
+}
+
+/* ---------- Ringkasan hitung langsung di formulir ---------- */
+.hitung-langsung {
+  border-radius: 14px;
+  background: var(--moela-bg);
+  padding: 0.75rem 1rem;
+}
+
+.hitung-langsung.perlu-cek {
+  background: #fff4d6;
+}
+
+.hitung-langsung.salah {
+  background: #fde4e4;
 }

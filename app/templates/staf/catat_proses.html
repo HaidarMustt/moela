@@ -10,7 +10,9 @@
 {% if not siap %}
   <div class="card p-4"><p class="mb-0">Belum ada lot terverifikasi yang bisa kamu proses. Tunggu Admin memverifikasi lot dari divisi sebelumnya.</p></div>
 {% else %}
-<form method="post" class="card p-4" novalidate style="max-width: 720px;">
+<form method="post" class="card p-4" novalidate style="max-width: 720px;" data-proses
+      data-stok='{{ stok|tojson }}' data-produk='{{ bobot|tojson }}'
+      data-min="{{ rentang[0] }}" data-max="{{ rentang[1] }}" data-toleransi="{{ toleransi }}">
   {{ form.hidden_tag() }}
   <div class="row">
     {{ field(form.source_lot_id, "col-md-8") }}
@@ -24,6 +26,7 @@
     {% endif %}
     {{ field(form.notes, "col-12") }}
   </div>
+  <div id="hitung" class="hitung-langsung small mb-3" role="status" aria-live="polite" hidden></div>
   <p class="small text-secondary">Input tidak boleh melebihi stok tersedia, dan output tidak boleh lebih besar dari input. Lot hasil tersimpan sebagai DRAFT sampai diverifikasi Admin.</p>
   <div>{{ form.submit(class="btn btn-primary") }}</div>
 </form>

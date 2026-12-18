@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Terlalu sering · Moela{% endblock %}
+{% block content %}
+<div class="card p-5 my-4 text-center mx-auto" style="max-width: 560px;">
+  <p class="kicker text-secondary mb-2">429 · Terlalu sering</p>
+  <h1 class="h3 fw-semibold">Terlalu banyak permintaan dalam waktu singkat.</h1>
+  <p class="text-secondary">Tunggu sebentar lalu coba lagi. <span lang="en">Too many requests, please try again later.</span></p>
+  <a class="btn btn-primary mx-auto" href="{{ url_for('public.index') }}">Ke halaman utama</a>
+</div>
+{% endblock %}

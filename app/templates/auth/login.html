@@ -12,7 +12,7 @@
     </div>
   </section>
 
-  <section class="card flex-lg-grow-1 d-flex align-items-center justify-content-center p-4">
+  <section class="card flex-lg-grow-1 d-flex flex-column align-items-center justify-content-center p-4">
     <form method="post" novalidate class="w-100" style="max-width: 380px;">
       {{ form.hidden_tag() }}
       <h1 class="h2 fw-semibold mb-1">Masuk</h1>
@@ -37,6 +37,17 @@
       {{ form.submit(class="btn btn-primary w-100 py-2") }}
       <p class="small text-secondary text-center mt-3 mb-0">Lupa kata sandi? Hubungi Admin untuk diatur ulang.</p>
     </form>
+    {% if akun_demo %}
+    <aside class="akun-demo w-100 mt-4" style="max-width: 380px;" aria-labelledby="judul-demo">
+      <h2 id="judul-demo" class="kicker text-secondary mb-2">Akun demo</h2>
+      <p class="small mb-2">Ini situs percobaan. Semua akun memakai kata sandi <code>{{ kata_sandi_demo }}</code>. Data direset berkala, jadi silakan coba apa saja.</p>
+      <ul class="list-unstyled small mb-0">
+        {% for username, nama, ket in akun_demo %}
+          <li class="py-1 border-top"><code>{{ username }}</code> · <strong>{{ nama }}</strong><br><span class="text-secondary">{{ ket }}</span></li>
+        {% endfor %}
+      </ul>
+    </aside>
+    {% endif %}
   </section>
 </div>
 {% endblock %}
