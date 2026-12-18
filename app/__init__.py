@@ -1,12 +1,20 @@
 from flask import Flask, render_template
+from flask_wtf.csrf import CSRFError
 
-from config import Config
+from config import pilih_config
 from .extensions import csrf, db, limiter, login_manager, migrate
 
 
-def create_app(config_class=Config):
+def create_app(config_class=None):
+    """config_class: kelas atau objek konfigurasi. Kalau kosong, dipilih dari MOELA_ENV."""
     app = Flask(__name__)
-    app.config.from_object(config_class)
+    app.config.from_object(config_class if config_class is not None else pilih_config())
+
+    if app.config["JUMLAH_PROXY"]:
+        # Di balik proxy (PythonAnywhere, nginx), alamat IP asli ada di header X-Forwarded-For
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        n = app.config["JUMLAH_PROXY"]
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=n, x_proto=n, x_host=n)
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -63,6 +71,15 @@ def create_app(config_class=Config):
     @app.errorhandler(403)
     def dilarang(e):
         return render_template("errors/403.html"), 403
+
+    @app.errorhandler(CSRFError)
+    def csrf_kedaluwarsa(e):
+        return render_template("errors/csrf.html"), 400
+
+    @app.errorhandler(500)
+    def galat_server(e):
+        db.session.rollback()  # jangan tinggalkan transaksi setengah jalan
+        return render_template("errors/500.html"), 500
 
     @app.errorhandler(429)
     def terlalu_sering(e):

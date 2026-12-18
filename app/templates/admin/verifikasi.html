@@ -14,7 +14,7 @@
       <tbody>
         {% for lot in daftar %}
           <tr>
-            <td class="font-mono">{{ lot.code }}</td>
+            <td class="font-mono">{{ lot.code }}{% if lot.id in peringatan %} <span class="badge rounded-pill text-bg-warning" title="{{ peringatan[lot.id] }}">Cek rendemen</span>{% endif %}</td>
             <td>{{ jenis_lot(lot.lot_type) }}</td>
             <td class="text-end">{{ lot.quantity_kg|kg }}</td>
             <td>{{ lot.creator.full_name }}</td>

@@ -56,7 +56,12 @@ def verifikasi():
     daftar = db.session.execute(
         db.select(Lot).where(Lot.status == LotStatus.DRAFT).order_by(Lot.id)
     ).scalars().all()
-    return render_template("admin/verifikasi.html", daftar=daftar)
+    peringatan = {}
+    for lot in daftar:
+        p = services.process_of(lot)
+        if p and (w := services.rendemen_warning(p.process_type, p.input_kg, p.output_kg)):
+            peringatan[lot.id] = w
+    return render_template("admin/verifikasi.html", daftar=daftar, peringatan=peringatan)
 
 
 @bp.route("/lot")
@@ -81,8 +86,10 @@ def lot_detail(code):
     dipakai = db.session.execute(
         db.select(Process).where(Process.source_lot_id == lot.id).order_by(Process.id)
     ).scalars().all()
+    proses = services.process_of(lot)
+    peringatan = services.rendemen_warning(proses.process_type, proses.input_kg, proses.output_kg) if proses else None
     return render_template("admin/lot_detail.html", lot=lot, rantai=services.trace(lot),
-                           proses=services.process_of(lot), dipakai=dipakai,
+                           proses=proses, dipakai=dipakai, peringatan=peringatan,
                            tersedia=services.available_kg(lot), biaya=ringkasan_biaya(lot),
                            form=VerifikasiForm(), batal=BatalForm())
 

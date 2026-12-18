@@ -1,9 +1,9 @@
-from datetime import date
-
 from flask_wtf import FlaskForm
 from wtforms import (DateField, DecimalField, FieldList, Form, FormField, IntegerField, SelectField,
                      StringField, SubmitField, TextAreaField)
 from wtforms.validators import DataRequired, InputRequired, Length, NumberRange, Optional
+
+from app.models import hari_ini
 
 METODE = {
     "PASCAPANEN": ["Natural", "Washed", "Honey", "Giling basah", "Anaerob"],
@@ -21,7 +21,7 @@ class SetoranForm(Form):
 
 
 class TerimaCeriForm(FlaskForm):
-    harvest_date = DateField("Tanggal terima", default=date.today, validators=[DataRequired("Isi tanggal.")])
+    harvest_date = DateField("Tanggal terima", default=hari_ini, validators=[DataRequired("Isi tanggal.")])
     setoran = FieldList(FormField(SetoranForm), min_entries=4)
     submit = SubmitField("Simpan sebagai DRAFT")
 
@@ -31,7 +31,7 @@ class CatatProsesForm(FlaskForm):
     method = SelectField("Metode", validators=[DataRequired()])
     input_kg = DecimalField("Input (kg)", places=2, validators=[InputRequired("Isi berat input."), NumberRange(min=0.01)])
     output_kg = DecimalField("Output (kg)", places=2, validators=[InputRequired("Isi berat output."), NumberRange(min=0.01)])
-    process_date = DateField("Tanggal proses", default=date.today, validators=[DataRequired()])
+    process_date = DateField("Tanggal proses", default=hari_ini, validators=[DataRequired()])
     product_id = SelectField("Produk", coerce=int, validators=[Optional()])  # cuma pengemasan
     package_count = IntegerField("Jumlah kemasan", validators=[Optional(), NumberRange(min=1)])  # cuma pengemasan
     notes = TextAreaField("Catatan", validators=[Optional(), Length(max=500)])

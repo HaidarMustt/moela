@@ -94,6 +94,9 @@ def catat_proses():
             flash(str(e), "danger")
         else:
             flash(f"Proses {p.code} tercatat. Lot hasil {p.output_lot.code} menunggu verifikasi Admin.", "success")
+            peringatan = services.rendemen_warning(p.process_type, p.input_kg, p.output_kg)
+            if peringatan:
+                flash(peringatan, "warning")
             return redirect(url_for("staf.lot_detail", code=p.output_lot.code))
     return render_template("staf/catat_proses.html", form=form, proses=proses, siap=siap)
 

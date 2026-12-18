@@ -20,6 +20,11 @@ def now_wib():
     return datetime.now(WIB)
 
 
+def hari_ini():
+    """Tanggal hari ini menurut WIB, apa pun zona waktu server."""
+    return now_wib().date()
+
+
 # ---------- Pilihan status dan jenis ----------
 
 class Role(enum.Enum):
