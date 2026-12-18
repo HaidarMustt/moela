@@ -26,6 +26,10 @@ class Config:
     # alamat IP pengunjung terbaca benar, yang penting untuk batas permintaan.
     JUMLAH_PROXY = 0
 
+    # Server demo: tampilkan akun contoh di halaman login dan izinkan `flask reset-demo`.
+    # JANGAN aktifkan di server berisi data asli.
+    DEMO_MODE = os.environ.get("DEMO_MODE", "").lower() in ("1", "true", "ya")
+
     # Batas percobaan login yang gagal, per alamat IP
     BATAS_LOGIN = "5 per minute; 20 per hour"
 

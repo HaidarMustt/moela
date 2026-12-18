@@ -37,7 +37,9 @@ def ringkasan_biaya(lot):
 @bp.route("/")
 @role_required(Role.ADMIN)
 def index():
-    hitung = lambda *syarat: db.session.execute(db.select(db.func.count(Lot.id)).where(*syarat)).scalar()
+    def hitung(*syarat):
+        return db.session.execute(db.select(db.func.count(Lot.id)).where(*syarat)).scalar()
+
     angka = {
         "draft": hitung(Lot.status == LotStatus.DRAFT),
         "verified": hitung(Lot.status == LotStatus.VERIFIED),

@@ -243,4 +243,3 @@ class PassportFlag(db.Model):
 
     passport = db.relationship("Passport", back_populates="flags")
     reporter = db.relationship("User", foreign_keys=[reported_by])
-    

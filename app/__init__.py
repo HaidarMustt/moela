@@ -38,7 +38,8 @@ def create_app(config_class=None):
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(staf_bp, url_prefix="/staf")
 
-    from . import services
+    from . import cli, services
+    cli.daftarkan(app)
     app.jinja_env.globals["tanggal_lot"] = services.tanggal_lot
 
     # Label status penanda, dipakai di halaman Admin dan Staf
@@ -72,6 +73,13 @@ def create_app(config_class=None):
     @app.errorhandler(403)
     def dilarang(e):
         return render_template("errors/403.html"), 403
+
+    @app.context_processor
+    def akun_demo():
+        from .demo import AKUN_DEMO, PASSWORD_DEMO
+        if not app.config["DEMO_MODE"]:
+            return {"akun_demo": None}
+        return {"akun_demo": AKUN_DEMO, "kata_sandi_demo": PASSWORD_DEMO}
 
     @app.errorhandler(CSRFError)
     def csrf_kedaluwarsa(e):

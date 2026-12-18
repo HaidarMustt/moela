@@ -435,11 +435,11 @@ def build_snapshot(lot):
     notes = produk.flavor_notes if produk else []
 
     perjalanan = []
-    for l in rantai:
-        p = process_of(l)
-        tanggal = (p.process_date if p else l.harvest_date)
-        perjalanan.append({"stage": l.lot_type.value, "code": l.code, "method": p.method if p else None,
-                           "date": tanggal.isoformat() if tanggal else None, "kg": str(l.quantity_kg)})
+    for lot_rantai in rantai:
+        p = process_of(lot_rantai)
+        tanggal = (p.process_date if p else lot_rantai.harvest_date)
+        perjalanan.append({"stage": lot_rantai.lot_type.value, "code": lot_rantai.code, "method": p.method if p else None,
+                           "date": tanggal.isoformat() if tanggal else None, "kg": str(lot_rantai.quantity_kg)})
 
     tinggi = [k.altitude_min for k in kebun if k.altitude_min] + [k.altitude_max for k in kebun if k.altitude_max]
     varietas = sorted({v.strip() for r in ceri.receipts for v in (r.varieties or r.farm.varieties or "").split(",") if v.strip()})

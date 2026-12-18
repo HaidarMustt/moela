@@ -137,7 +137,7 @@ def test_telusur_dan_biaya_sampai_kemasan(users, farm, product):
                                   product_id=product.id, package_count=32).output_lot
     services.verify_lot(pkg, users["admin"], process_cost_idr=64000)   # 650.000 + 64.000
 
-    assert [l.lot_type for l in services.trace(pkg)] == [LotType.CHERRY, LotType.GREEN_BEAN, LotType.ROASTED_BEAN, LotType.PACKAGED]
+    assert [x.lot_type for x in services.trace(pkg)] == [LotType.CHERRY, LotType.GREEN_BEAN, LotType.ROASTED_BEAN, LotType.PACKAGED]
     assert services.lot_cost(grn) == Decimal("1200000")
     assert services.lot_cost(rst) == Decimal("650000")
     assert services.lot_cost(pkg) == Decimal("714000")

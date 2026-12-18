@@ -1,0 +1,9 @@
+line-length = 130
+target-version = "py313"
+extend-exclude = ["migrations", ".venv"]
+
+[lint]
+# E dan F: kesalahan umum dan import tak terpakai. W: spasi berlebih.
+select = ["E", "F", "W"]
+# Panjang baris tidak diperiksa: teks tampilan berbahasa Indonesia sengaja ditulis utuh dalam satu baris
+ignore = ["E501"]
