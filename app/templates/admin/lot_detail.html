@@ -1,5 +1,5 @@
 {% extends "internal.html" %}
-{% from "_macros.html" import status_lot, jenis_lot, field %}
+{% from "_macros.html" import status_lot, jenis_lot, field, rantai_lot %}
 
 {% block title %}{{ lot.code }} · Admin Moela{% endblock %}
 {% block nav %}{% include "admin/_nav.html" %}{% endblock %}
@@ -99,25 +99,17 @@
 
   <div class="col-lg-5 d-flex flex-column gap-3">
     <div class="card p-4">
-      <h2 class="h5 fw-semibold">Rantai lot</h2>
-      <ol class="list-unstyled mb-0">
-        {% for l in rantai %}
-          <li class="d-flex justify-content-between py-2 {{ 'border-top' if not loop.first }}">
-            <a class="font-mono" href="{{ url_for('admin.lot_detail', code=l.code) }}">{{ l.code }}</a><span>{{ jenis_lot(l.lot_type) }} {{ status_lot(l.status) }}</span>
-          </li>
-        {% endfor %}
-      </ol>
+      <h2 class="h5 fw-semibold mb-3">Rantai lot</h2>
+      {{ rantai_lot(rantai, "admin.lot_detail", lot, true) }}
     </div>
 
-    {% if lot.status.value != "CANCELLED" %}
-    <form method="post" action="{{ url_for('admin.batal_lot', code=lot.code) }}" class="card p-4" novalidate>
-      {{ batal.hidden_tag() }}
-      <h2 class="h5 fw-semibold">Batalkan lot</h2>
-      <p class="small text-secondary">Lot terverifikasi cuma bisa dibatalkan kalau belum dipakai proses mana pun. Data tidak dihapus.</p>
-      {{ field(batal.reason) }}
-      {{ batal.submit(class="btn btn-outline-danger") }}
-    </form>
-    {% endif %}
   </div>
 </div>
+
+{% if lot.status.value != "CANCELLED" %}
+  {% set penjelasan = "Lot terverifikasi hanya bisa dibatalkan kalau belum dipakai proses mana pun. Data tidak dihapus, hanya pindah ke status Dibatalkan." %}
+  {% include "_zona_bahaya.html" %}
+  {% set aksi = url_for("admin.batal_lot", code=lot.code) %}{% set form_batal = batal %}
+  {% include "_modal_batal.html" %}
+{% endif %}
 {% endblock %}

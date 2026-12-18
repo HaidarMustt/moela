@@ -86,3 +86,70 @@ def test_halaman_internal_punya_menu_hp(users, client):
     masuk(client, "admin")
     html = client.get("/admin/").get_data(as_text=True)
     assert 'id="menu-utama"' in html and "offcanvas-lg" in html and 'data-bs-target="#menu-utama"' in html
+
+
+# ---------- Tahap 10B ----------
+
+def test_form_ceri_punya_baris_contoh_dan_total(users, farm, client):
+    masuk(client, "kebun")
+    html = client.get("/staf/terima-ceri").get_data(as_text=True)
+    assert 'id="baris-baru"' in html and "setoran-__I__-quantity_kg" in html
+    assert 'id="tambah-baris"' in html and 'id="total-berat"' in html
+    assert html.count("data-hapus") >= 5  # 4 baris + contoh
+
+
+def test_baris_setoran_boleh_loncat_nomor(users, farm, client, db):
+    """Hapus baris di browser meninggalkan nomor yang tidak berurutan."""
+    from app.models import Lot
+    masuk(client, "kebun")
+    r = client.post("/staf/terima-ceri", data={
+        "harvest_date": HARI_UJI.isoformat(),
+        "setoran-0-farm_id": farm.id, "setoran-0-quantity_kg": "10",
+        "setoran-7-farm_id": farm.id, "setoran-7-quantity_kg": "5,5",
+    })
+    assert r.status_code == 302
+    assert db.session.execute(db.select(Lot)).scalar_one().quantity_kg == Decimal("15.50")
+
+
+def test_form_proses_membawa_data_untuk_hitung_langsung(kemasan, users, client):
+    masuk(client, "roast")
+    html = client.get("/staf/catat-proses").get_data(as_text=True)
+    assert "data-proses" in html and 'id="hitung"' in html
+    assert 'data-min="70"' in html and 'data-max="95"' in html
+
+
+def lot_draft(users, farm):
+    return services.create_cherry_lot([{"farm_id": farm.id, "receive_date": HARI_UJI, "quantity_kg": 10,
+                                        "price_per_kg_idr": 1}], HARI_UJI, users["kebun"])
+
+
+def test_admin_detail_lot_punya_timeline_dan_zona_berbahaya(kemasan, client):
+    masuk(client, "admin")
+    html = client.get(f"/admin/lot/{kemasan.code}").get_data(as_text=True)
+    assert 'aria-current="step"' in html and html.count("timeline-dot") >= 4
+    assert "Zona berbahaya" in html and 'id="modal-batal"' in html
+    assert "Ya, batalkan lot" in html
+
+
+def test_batal_lewat_modal_admin_dan_lot_batal_tanpa_zona(users, farm, client):
+    lot = lot_draft(users, farm)
+    masuk(client, "admin")
+    client.post(f"/admin/lot/{lot.code}/batal", data={"reason": "Salah catat"})
+    assert lot.status.value == "CANCELLED"
+    assert "Zona berbahaya" not in client.get(f"/admin/lot/{lot.code}").get_data(as_text=True)
+
+
+def test_staf_alasan_kosong_membuka_lagi_modal(users, farm, client):
+    lot = lot_draft(users, farm)
+    masuk(client, "kebun")
+    assert "Zona berbahaya" in client.get(f"/staf/lot/{lot.code}").get_data(as_text=True)
+    r = client.post(f"/staf/lot/{lot.code}", data={"reason": ""})
+    assert "data-tampil-awal" in r.get_data(as_text=True) and lot.status.value == "DRAFT"
+    client.post(f"/staf/lot/{lot.code}", data={"reason": "Dobel catat"})
+    assert lot.status.value == "CANCELLED"
+
+
+def test_staf_lain_tidak_melihat_zona_berbahaya(users, farm, client):
+    lot = lot_draft(users, farm)
+    masuk(client, "pasca")
+    assert "Zona berbahaya" not in client.get(f"/staf/lot/{lot.code}").get_data(as_text=True)

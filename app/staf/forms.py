@@ -23,7 +23,7 @@ class SetoranForm(Form):
 
 class TerimaCeriForm(FlaskForm):
     harvest_date = DateField("Tanggal terima", default=hari_ini, validators=[DataRequired("Isi tanggal.")])
-    setoran = FieldList(FormField(SetoranForm), min_entries=4)
+    setoran = FieldList(FormField(SetoranForm), min_entries=4, max_entries=30)
     submit = SubmitField("Simpan sebagai DRAFT")
 
 

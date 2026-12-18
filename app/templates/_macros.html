@@ -19,3 +19,25 @@
     {% for e in f.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
   </div>
 {%- endmacro %}
+
+{# Rantai lot dari ceri sampai lot ini. rantai = services.trace(lot), halaman = "admin.lot_detail" atau "staf.lot_detail" #}
+{% macro rantai_lot(rantai, halaman, saat_ini, tampil_status=false) -%}
+  <ol class="list-unstyled mb-0 timeline rantai">
+    {% for l in rantai %}
+      <li class="d-flex gap-3" {% if l.id == saat_ini.id %}aria-current="step"{% endif %}>
+        <span class="timeline-dot {{ 'timeline-dot-ini' if l.id == saat_ini.id }}"></span>
+        <span class="flex-grow-1 pb-3 d-flex flex-column gap-1">
+          <span class="d-flex justify-content-between gap-2">
+            <strong>{{ jenis_lot(l.lot_type) }}</strong>
+            <span class="small text-secondary text-nowrap">{{ tanggal_lot(l)|tgl }}</span>
+          </span>
+          <span class="d-flex justify-content-between align-items-center gap-2">
+            {% if l.id == saat_ini.id %}<span class="font-mono small">{{ l.code }} · lot ini</span>
+            {% else %}<a class="font-mono small" href="{{ url_for(halaman, code=l.code) }}">{{ l.code }}</a>{% endif %}
+            <span class="small">{{ l.quantity_kg|kg }}{% if tampil_status %} {{ status_lot(l.status) }}{% endif %}</span>
+          </span>
+        </span>
+      </li>
+    {% endfor %}
+  </ol>
+{%- endmacro %}

@@ -1,5 +1,5 @@
 {% extends "internal.html" %}
-{% from "_macros.html" import status_lot, jenis_lot, field %}
+{% from "_macros.html" import status_lot, jenis_lot, rantai_lot %}
 
 {% block title %}{{ lot.code }} · Staf Moela{% endblock %}
 {% block nav %}{% include "staf/_nav.html" %}{% endblock %}
@@ -52,25 +52,17 @@
 
   <div class="col-lg-5 d-flex flex-column gap-3">
     <div class="card p-4">
-      <h2 class="h5 fw-semibold">Rantai lot</h2>
-      <ol class="list-unstyled mb-0">
-        {% for l in rantai %}
-          <li class="d-flex justify-content-between py-2 {{ 'border-top' if not loop.first }}">
-            <a class="font-mono" href="{{ url_for('staf.lot_detail', code=l.code) }}">{{ l.code }}</a><span>{{ jenis_lot(l.lot_type) }}</span>
-          </li>
-        {% endfor %}
-      </ol>
+      <h2 class="h5 fw-semibold mb-3">Rantai lot</h2>
+      {{ rantai_lot(rantai, "staf.lot_detail", lot) }}
     </div>
 
-    {% if bisa_batal %}
-    <form method="post" class="card p-4" novalidate>
-      {{ form.hidden_tag() }}
-      <h2 class="h5 fw-semibold">Batalkan draft</h2>
-      <p class="small text-secondary">Lot tidak dihapus, cuma pindah ke status Dibatalkan.</p>
-      {{ field(form.reason) }}
-      {{ form.submit(class="btn btn-outline-danger") }}
-    </form>
-    {% endif %}
   </div>
 </div>
+
+{% if bisa_batal %}
+  {% set penjelasan = "Draft yang salah catat bisa dibatalkan. Lot tidak dihapus, hanya pindah ke status Dibatalkan." %}
+  {% include "_zona_bahaya.html" %}
+  {% set aksi = "" %}{% set form_batal = form %}
+  {% include "_modal_batal.html" %}
+{% endif %}
 {% endblock %}

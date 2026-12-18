@@ -440,3 +440,36 @@ a {
     z-index: 1020;
   }
 }
+
+/* ---------- Rantai lot (halaman internal) ---------- */
+.rantai .timeline-dot {
+  background: var(--moela-navy);
+  opacity: 0.45;
+}
+
+.rantai .timeline-dot-ini {
+  opacity: 1;
+  box-shadow: 0 0 0 4px rgba(43, 47, 94, 0.18);
+}
+
+/* ---------- Zona berbahaya ---------- */
+.zona-bahaya {
+  border: 1px solid rgba(220, 53, 69, 0.28);
+  box-shadow: none;
+  background: #fff;
+}
+
+/* ---------- Ringkasan hitung langsung di formulir ---------- */
+.hitung-langsung {
+  border-radius: 14px;
+  background: var(--moela-bg);
+  padding: 0.75rem 1rem;
+}
+
+.hitung-langsung.perlu-cek {
+  background: #fff4d6;
+}
+
+.hitung-langsung.salah {
+  background: #fde4e4;
+}

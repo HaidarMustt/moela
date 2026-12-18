@@ -38,6 +38,9 @@ def create_app(config_class=None):
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(staf_bp, url_prefix="/staf")
 
+    from . import services
+    app.jinja_env.globals["tanggal_lot"] = services.tanggal_lot
+
     # Label status penanda, dipakai di halaman Admin dan Staf
     app.jinja_env.globals["LABEL_PENANDA"] = {"REPORTED": "Dilaporkan", "OPEN": "Terbuka",
                                               "RESOLVED": "Selesai", "REJECTED": "Ditolak"}

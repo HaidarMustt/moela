@@ -56,7 +56,7 @@ def terima_ceri():
                 continue
             if not baris.farm_id.data or not baris.quantity_kg.data:
                 flash("Tiap baris setoran harus punya kebun dan berat.", "danger")
-                return render_template("staf/terima_ceri.html", form=form)
+                return render_template("staf/terima_ceri.html", form=form, pilihan=pilihan)
             receipts.append({"farm_id": baris.farm_id.data, "receive_date": form.harvest_date.data,
                              "quantity_kg": baris.quantity_kg.data, "varieties": baris.varieties.data})
         try:
@@ -64,9 +64,9 @@ def terima_ceri():
         except ServiceError as e:
             flash(str(e), "danger")
         else:
-            flash(f"Lot {lot.code} ({lot.quantity_kg} kg) tersimpan sebagai DRAFT. Tunggu verifikasi Admin.", "success")
+            flash(f"Lot {lot.code} ({tampil_kg(lot.quantity_kg)}) tersimpan sebagai DRAFT. Tunggu verifikasi Admin.", "success")
             return redirect(url_for("staf.lot_detail", code=lot.code))
-    return render_template("staf/terima_ceri.html", form=form)
+    return render_template("staf/terima_ceri.html", form=form, pilihan=pilihan)
 
 
 @bp.route("/catat-proses", methods=["GET", "POST"])
@@ -99,7 +99,11 @@ def catat_proses():
             if peringatan:
                 flash(peringatan, "warning")
             return redirect(url_for("staf.lot_detail", code=p.output_lot.code))
-    return render_template("staf/catat_proses.html", form=form, proses=proses, siap=siap)
+    return render_template("staf/catat_proses.html", form=form, proses=proses, siap=siap,
+                           stok={lot.id: str(kg) for lot, kg in siap},
+                           bobot={p.id: p.weight_g for p in produk},
+                           rentang=services.RENDEMEN_WAJAR[proses],
+                           toleransi=str(services.TOLERANSI_KEMASAN))
 
 
 @bp.route("/lot")

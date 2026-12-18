@@ -17,7 +17,7 @@ def test_terima_ceri_lewat_form(client, users, farm):
     }, follow_redirects=True)
     halaman = r.get_data(as_text=True)
     assert "PAN-2026-001" in halaman
-    assert "70.50" in halaman
+    assert "70,5 kg" in halaman
 
 
 def test_staf_lain_tidak_bisa_buka_terima_ceri(client, users):
