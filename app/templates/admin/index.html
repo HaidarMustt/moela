@@ -22,7 +22,7 @@
   <h2 class="h5 fw-semibold">Draft paling lama</h2>
   {% for lot in terbaru %}
     <a class="d-flex justify-content-between py-2 border-top text-decoration-none" href="{{ url_for('admin.lot_detail', code=lot.code) }}">
-      <span class="font-mono">{{ lot.code }}</span><span>{{ jenis_lot(lot.lot_type) }} · {{ lot.quantity_kg }} kg · {{ lot.creator.full_name }}</span>
+      <span class="font-mono">{{ lot.code }}</span><span>{{ jenis_lot(lot.lot_type) }} · {{ lot.quantity_kg|kg }} · {{ lot.creator.full_name }}</span>
     </a>
   {% else %}
     <p class="text-secondary mb-0">Semua lot sudah diperiksa.</p>

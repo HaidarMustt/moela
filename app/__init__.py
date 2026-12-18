@@ -29,12 +29,35 @@ def create_app(config_class=Config):
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(staf_bp, url_prefix="/staf")
 
+    # Label status penanda, dipakai di halaman Admin dan Staf
+    app.jinja_env.globals["LABEL_PENANDA"] = {"REPORTED": "Dilaporkan", "OPEN": "Terbuka",
+                                              "RESOLVED": "Selesai", "REJECTED": "Ditolak"}
+
     @app.template_filter("rupiah")
     def rupiah(nilai):
         """Rp1.234.567. Pembulatan cuma terjadi di sini, saat ditampilkan."""
         if nilai is None:
             return "-"
         return "Rp" + f"{round(nilai):,}".replace(",", ".")
+
+    @app.template_filter("kg")
+    def kg(nilai):
+        """320.50 jadi "320,5 kg", 1400 jadi "1.400 kg". Gaya angka Indonesia."""
+        if nilai is None:
+            return "-"
+        teks = f"{float(nilai):,.2f}".rstrip("0").rstrip(".")
+        return teks.replace(",", "_").replace(".", ",").replace("_", ".") + " kg"
+
+    @app.template_filter("tgl")
+    def tgl(nilai, lang="id"):
+        """Tanggal dengan nama bulan sesuai bahasa, contoh 3 Agu 2026."""
+        if not nilai:
+            return "-"
+        if isinstance(nilai, str):
+            from datetime import date
+            nilai = date.fromisoformat(nilai[:10])
+        from .i18n import BULAN
+        return f"{nilai.day} {BULAN[lang][nilai.month - 1]} {nilai.year}"
 
     @app.errorhandler(403)
     def dilarang(e):

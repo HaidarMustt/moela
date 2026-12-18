@@ -1,0 +1,38 @@
+{% extends "internal.html" %}
+
+{% block title %}Penanda · Admin Moela{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
+{% block kicker %}Admin{% endblock %}
+{% block heading %}Penanda Passport{% endblock %}
+
+{% block content %}
+<p class="text-secondary">Buka penanda kalau laporannya benar: bagian itu langsung disembunyikan dari konsumen sampai versi baru terbit. Tolak kalau laporannya keliru.</p>
+<div class="d-flex flex-column gap-3">
+  {% for f in daftar %}
+    <div class="card p-4">
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+        <span><a class="font-mono" href="{{ url_for('admin.passport_detail', code=f.passport.lot.code) }}">{{ f.passport.lot.code }}</a> · {{ f.section.value|title }}</span>
+        <span class="badge rounded-pill {{ {'REPORTED': 'text-bg-warning', 'OPEN': 'text-bg-danger', 'RESOLVED': 'text-bg-success', 'REJECTED': 'text-bg-secondary'}[f.status.value] }}">{{ LABEL_PENANDA[f.status.value] }}</span>
+      </div>
+      <p class="mb-1">{{ f.report_note }}</p>
+      <p class="small text-secondary mb-2">Dilaporkan {{ f.reported_at|tgl }} {{ f.reported_at.strftime("%H:%M") }}{% if f.decision_note %} · Keputusan: {{ f.decision_note }}{% endif %}</p>
+      {% if f.status.value in ("REPORTED", "OPEN") %}
+        <form method="post" action="{{ url_for('admin.penanda_putuskan', flag_id=f.id) }}" class="row g-2 align-items-end" novalidate>
+          {{ keputusan.hidden_tag() }}
+          <div class="col-md-4">
+            <label class="form-label small" for="status-{{ f.id }}">Keputusan</label>
+            <select id="status-{{ f.id }}" name="status" class="form-select">
+              {% if f.status.value == "REPORTED" %}<option value="OPEN">Buka (sembunyikan bagian ini)</option><option value="REJECTED">Tolak</option>
+              {% else %}<option value="RESOLVED">Selesaikan</option>{% endif %}
+            </select>
+          </div>
+          <div class="col-md-5"><label class="form-label small" for="note-{{ f.id }}">Catatan</label><input id="note-{{ f.id }}" name="note" class="form-control"></div>
+          <div class="col-md-3"><button class="btn btn-primary w-100" type="submit">Simpan</button></div>
+        </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="card p-4"><p class="text-secondary mb-0">Belum ada penanda.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

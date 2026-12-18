@@ -41,3 +41,13 @@ class CatatProsesForm(FlaskForm):
 class BatalForm(FlaskForm):
     reason = StringField("Alasan", validators=[DataRequired("Tulis alasan pembatalan."), Length(max=300)])
     submit = SubmitField("Batalkan lot")
+
+
+
+
+class PenandaForm(FlaskForm):
+    passport_id = SelectField("Passport", coerce=int, validators=[InputRequired("Pilih Passport.")])
+    section = SelectField("Bagian yang salah", choices=[("PROFIL", "Profil rasa dan produk"), ("ASAL", "Asal kebun"),
+                                                        ("PERJALANAN", "Perjalanan dan tanggal")])
+    report_note = TextAreaField("Apa yang salah?", validators=[DataRequired("Jelaskan apa yang salah."), Length(max=500)])
+    submit = SubmitField("Kirim penanda")

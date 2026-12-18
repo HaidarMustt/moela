@@ -1,0 +1,77 @@
+{% extends "internal.html" %}
+{% from "_macros.html" import field %}
+
+{% block title %}Passport {{ lot.code }} · Admin Moela{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
+{% block kicker %}Coffee Passport{% endblock %}
+{% block heading %}<span class="font-mono">{{ lot.code }}</span>{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7 d-flex flex-column gap-3">
+    {% if galat %}
+      <div class="alert alert-danger rounded-4">{{ galat }}</div>
+    {% elif pratinjau %}
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Isi yang akan dilihat konsumen</h2>
+      <p class="small text-secondary">Diambil dari data lot sekarang. Biaya, harga, dan nama petani tidak ikut.</p>
+      <dl class="row small mb-0">
+        <dt class="col-4 text-secondary fw-normal">Produk</dt><dd class="col-8">{{ pratinjau.product.name }}</dd>
+        <dt class="col-4 text-secondary fw-normal">Catatan rasa</dt><dd class="col-8">{% for n in pratinjau.notes %}<span class="titik-rasa" style="background: {{ n.hex }}"></span> {{ n.id }} {{ n.pct }}%{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+        <dt class="col-4 text-secondary fw-normal">Asal</dt><dd class="col-8">{{ pratinjau.origin.regions|join(", ") }} · {{ pratinjau.origin.groups|join(", ") }} · {{ pratinjau.origin.farmer_count }} petani</dd>
+        <dt class="col-4 text-secondary fw-normal">Rantai</dt><dd class="col-8 font-mono">{% for j in pratinjau.journey %}{{ j.code }}{% if not loop.last %} → {% endif %}{% endfor %}</dd>
+      </dl>
+    </div>
+
+    <form method="post" class="card p-4" novalidate>
+      {{ form.hidden_tag() }}
+      <h2 class="h5 fw-semibold">{{ 'Terbitkan versi baru' if terbit else 'Terbitkan Passport' }}</h2>
+      {% if terbit %}
+        <p class="small text-secondary">Versi {{ terbit.version_no }} akan diarsipkan. Penanda yang berstatus Terbuka otomatis selesai.</p>
+        {{ field(form.change_note) }}
+      {% else %}
+        <p class="small text-secondary">Setelah terbit, isinya tersimpan sebagai versi 1 dan tidak berubah walau data lot diubah nanti.</p>
+      {% endif %}
+      <div>{{ form.submit(class="btn btn-primary") }}</div>
+    </form>
+    {% endif %}
+
+    {% if p and p.versions %}
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Riwayat versi</h2>
+      {% for v in p.versions|reverse %}
+        <div class="d-flex justify-content-between py-2 border-top small">
+          <span>Versi {{ v.version_no }} · {{ v.change_note }}</span>
+          <span>{{ 'Terbit' if v.status.value == 'PUBLISHED' else 'Arsip' }} · {{ v.published_at|tgl }} {{ v.published_at.strftime("%H:%M") }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5 d-flex flex-column gap-3">
+    {% if terbit %}
+    <div class="card p-4 text-center">
+      <img src="{{ url_for('public.passport_qr', slug=p.slug) }}" alt="QR Passport {{ lot.code }}" class="mx-auto mb-3" style="width: 200px; height: 200px;">
+      <div class="d-flex gap-2 justify-content-center">
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('public.passport', slug=p.slug) }}" target="_blank">Buka Passport</a>
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('public.passport_qr', slug=p.slug) }}" download>Unduh QR</a>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if p and p.flags %}
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold">Penanda</h2>
+      {% for f in p.flags %}
+        <div class="border-top py-2 small">
+          <strong>{{ f.section.value|title }}</strong> · {{ LABEL_PENANDA[f.status.value] }}<br>{{ f.report_note }}
+          {% if f.decision_note %}<br><span class="text-secondary">Keputusan: {{ f.decision_note }}</span>{% endif %}
+        </div>
+      {% endfor %}
+      <a class="small" href="{{ url_for('admin.penanda') }}">Putuskan di halaman Penanda</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

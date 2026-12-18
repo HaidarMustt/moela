@@ -249,3 +249,71 @@ def pengguna_status(user_id):
         else:
             flash(f"Akun {target.username} sekarang {'aktif' if target.is_active else 'nonaktif'}.", "success")
     return redirect(url_for("admin.pengguna"))
+
+
+
+# Coffee Passport
+
+from app.models import FlagStatus, Passport, PassportFlag  # noqa: E402
+from .forms import KeputusanForm, TerbitForm  # noqa: E402
+
+
+@bp.route("/passport")
+@role_required(Role.ADMIN)
+def passport():
+    lots_kemasan = db.session.execute(
+        db.select(Lot).where(Lot.lot_type == LotType.PACKAGED, Lot.status == LotStatus.VERIFIED).order_by(Lot.id.desc())
+    ).scalars().all()
+    daftar = []
+    for lot in lots_kemasan:
+        p = db.session.execute(db.select(Passport).filter_by(lot_id=lot.id)).scalar_one_or_none()
+        daftar.append((lot, p, services.published_version(p) if p else None))
+    return render_template("admin/passport.html", daftar=daftar)
+
+
+@bp.route("/passport/<code>", methods=["GET", "POST"])
+@role_required(Role.ADMIN)
+def passport_detail(code):
+    lot = cari_lot(code)
+    p = db.session.execute(db.select(Passport).filter_by(lot_id=lot.id)).scalar_one_or_none()
+    form = TerbitForm()
+    if form.validate_on_submit():
+        try:
+            versi = services.publish_passport(lot, current_user, form.change_note.data)
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash(f"Passport {lot.code} versi {versi.version_no} terbit.", "success")
+        return redirect(url_for("admin.passport_detail", code=code))
+
+    pratinjau, galat = None, None
+    try:
+        pratinjau = services.build_snapshot(lot)
+    except ServiceError as e:
+        galat = str(e)
+    return render_template("admin/passport_detail.html", lot=lot, p=p, form=form, pratinjau=pratinjau, galat=galat,
+                           terbit=services.published_version(p) if p else None, keputusan=KeputusanForm())
+
+
+@bp.route("/penanda")
+@role_required(Role.ADMIN)
+def penanda():
+    daftar = db.session.execute(db.select(PassportFlag).order_by(PassportFlag.id.desc())).scalars().all()
+    return render_template("admin/penanda.html", daftar=daftar, keputusan=KeputusanForm())
+
+
+@bp.route("/penanda/<int:flag_id>", methods=["POST"])
+@role_required(Role.ADMIN)
+def penanda_putuskan(flag_id):
+    flag = db.session.get(PassportFlag, flag_id) or abort(404)
+    form = KeputusanForm()
+    if form.validate_on_submit():
+        try:
+            services.decide_flag(flag, current_user, FlagStatus[form.status.data], form.note.data)
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash("Keputusan penanda tersimpan.", "success")
+    else:
+        flash("Tulis catatan keputusan.", "danger")
+    return redirect(url_for("admin.penanda"))

@@ -11,7 +11,7 @@
   <section class="foil stiker p-4 mb-3 d-flex flex-wrap justify-content-between align-items-end gap-3" style="--c1: #e5b40e; --c2: #95b338; --c3: #aa6503;">
     <div>
       <p class="kicker mb-1">Siap diproses · divisimu</p>
-      <p class="display-6 fw-semibold lh-1 mb-1">{{ total_siap }} kg</p>
+      <p class="display-6 fw-semibold lh-1 mb-1">{{ total_siap|kg }}</p>
       <p class="mb-0">dari {{ siap|length }} lot terverifikasi</p>
     </div>
     <a class="btn btn-primary" href="{{ url_for('staf.catat_proses') }}">+ Catat proses {{ proses.value|lower }}</a>
@@ -33,7 +33,7 @@
       <h2 class="h5 fw-semibold">Lot siap diproses</h2>
       {% for lot, kg in siap %}
         <a class="d-flex justify-content-between py-2 border-top text-decoration-none" href="{{ url_for('staf.catat_proses', lot=lot.id) }}">
-          <span class="font-mono">{{ lot.code }}</span><span>{{ kg }} kg tersedia</span>
+          <span class="font-mono">{{ lot.code }}</span><span>{{ kg|kg }} tersedia</span>
         </a>
       {% else %}
         <p class="text-secondary mb-0">Belum ada lot terverifikasi untuk divisimu.</p>
@@ -46,7 +46,7 @@
       <h2 class="h5 fw-semibold">Draft buatanmu</h2>
       {% for lot in draft_saya %}
         <a class="d-flex justify-content-between align-items-center py-2 border-top text-decoration-none" href="{{ url_for('staf.lot_detail', code=lot.code) }}">
-          <span class="font-mono">{{ lot.code }}</span><span>{{ jenis_lot(lot.lot_type) }} · {{ lot.quantity_kg }} kg</span>{{ status_lot(lot.status) }}
+          <span class="font-mono">{{ lot.code }}</span><span>{{ jenis_lot(lot.lot_type) }} · {{ lot.quantity_kg|kg }}</span>{{ status_lot(lot.status) }}
         </a>
       {% else %}
         <p class="text-secondary mb-0">Tidak ada draft yang menunggu verifikasi.</p>

@@ -6,10 +6,10 @@ Semua data lama di tabel akan dihapus dulu, jadi jangan dipakai di server.
 from datetime import date
 from decimal import Decimal
 
-from app import create_app, flavor
+from app import create_app, flavor, services
 from app.extensions import db
 from app.models import (CherryReceipt, Division, Farm, Lot, LotStatus, LotType,
-                        Passport, PassportFlag, PassportVersion, Process, Product, Role, User, now_wib)
+                        Passport, PassportFlag, PassportVersion, Process, ProcessType, Product, Role, User, now_wib)
 
 PASSWORD_CONTOH = "moela123"  # cuma untuk lokal
 
@@ -53,8 +53,8 @@ with app.app_context():
         errors = flavor.validate_notes(notes)
         assert not errors, f"Catatan rasa {nama} salah: {errors}"
         db.session.add(Product(name=nama, weight_g=250, flavor_notes=notes, price_idr=harga,
-                               description_id=f"Kopi {nama.rsplit(' ', 1)[0]} dari petani mitra.",
-                               description_en=f"{nama.rsplit(' ', 1)[0]} coffee from partner farmers."))
+                               description_id=f"Kopi {nama.rsplit(' ', 2)[0]} dari petani mitra.",
+                               description_en=f"{nama.rsplit(' ', 2)[0]} coffee from partner farmers."))
 
     db.session.flush()  # supaya id pengguna dan kebun sudah terisi
 
@@ -79,7 +79,20 @@ with app.app_context():
     ])
 
     db.session.commit()
+
+    # ---------- Satu rantai lengkap sampai Passport terbit ----------
+    # Dibuat lewat services, jadi semua aturan ikut diperiksa.
+    gayo_natural = Product.query.filter_by(name="Gayo Natural 250 g").first()
+    grn = services.record_process(lot1, ProcessType.PASCAPANEN, 300, 60, date(2026, 9, 2), users["pasca"], method="Natural").output_lot
+    services.verify_lot(grn, users["admin"], process_cost_idr=150000)
+    rst = services.record_process(grn, ProcessType.ROASTING, 20, 16, date(2026, 10, 14), users["roast"], method="Medium roast").output_lot
+    services.verify_lot(rst, users["admin"], process_cost_idr=50000)
+    pkg = services.record_process(rst, ProcessType.PENGEMASAN, 16, 16, date(2026, 10, 15), users["kemas"],
+                                  method="Kemasan valve 250 g", product_id=gayo_natural.id, package_count=64).output_lot
+    services.verify_lot(pkg, users["admin"], process_cost_idr=128000)
+    services.publish_passport(pkg, users["admin"])
+
     print("Seed selesai.")
     print(f"  {User.query.count()} pengguna (password semua: {PASSWORD_CONTOH})")
     print(f"  {Farm.query.count()} kebun, {Product.query.count()} produk, {Lot.query.count()} lot, {CherryReceipt.query.count()} setoran")
-    
+    print(f"  Passport contoh: /p/{pkg.code.lower()}")

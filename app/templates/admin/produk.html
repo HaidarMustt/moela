@@ -12,12 +12,12 @@
     {% set warna = flavor.lot_colors(p.flavor_notes) if p.flavor_notes else ["#9a73b8", "#e5b40e", "#95b338"] %}
     <div class="col-md-6 col-xl-4">
       <div class="card h-100 overflow-hidden">
-        <div class="foil" style="height: 110px; --c1: {{ warna[0] }}; --c2: {{ warna[1] }}; --c3: {{ warna[2] }};"></div>
+        <div class="foil foil-rasa" style="height: 110px; --c1: {{ warna[0] }}; --c2: {{ warna[1] }}; --c3: {{ warna[2] }};"></div>
         <div class="p-4 d-flex flex-column gap-2">
           <h2 class="h5 fw-semibold mb-0">{{ p.name }}</h2>
-          <div class="d-flex flex-wrap gap-3 small">
+          <div class="d-flex flex-wrap gap-2 small">
             {% for n in flavor.describe(p.flavor_notes) %}
-              <span class="d-flex align-items-center gap-1"><span class="titik-rasa" style="background: {{ n.hex }}"></span>{{ n.id }} {{ n.pct }}%</span>
+              <span class="note-chip"><span class="titik-rasa" style="background: {{ n.hex }}"></span>{{ n.id }} {{ n.pct }}%</span>
             {% endfor %}
           </div>
           <p class="small text-secondary mb-2">{{ p.weight_g }} g · harga jual {{ p.price_idr|rupiah }}</p>

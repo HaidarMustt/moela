@@ -74,7 +74,7 @@ def catat_proses():
     proses = PROSES_DIVISI[current_user.division]
     form = CatatProsesForm()
     siap = lot_siap_diproses(proses)
-    form.source_lot_id.choices = [(lot.id, f"{lot.code} · tersedia {kg} kg") for lot, kg in siap]
+    form.source_lot_id.choices = [(lot.id, f"{lot.code} · tersedia {float(kg):g} kg".replace(".", ",")) for lot, kg in siap]
     form.method.choices = [(m, m) for m in METODE[proses.value]]
     produk = db.session.execute(db.select(Product).order_by(Product.name)).scalars().all()
     form.product_id.choices = [(0, "Pilih produk")] + [(p.id, p.name) for p in produk]
@@ -134,3 +134,34 @@ def lot_detail(code):
                            proses=services.process_of(lot), dipakai=dipakai,
                            tersedia=services.available_kg(lot), bisa_batal=services.can_edit(lot, current_user),
                            form=form)
+
+
+# ---------- Penanda Passport ----------
+from app.models import FlagSection, Passport, PassportFlag  # noqa: E402
+from .forms import PenandaForm  # noqa: E402
+
+
+@bp.route("/penanda", methods=["GET", "POST"])
+@role_required(Role.STAF)
+def penanda():
+    form = PenandaForm()
+    terbit = [p for p in db.session.execute(db.select(Passport).order_by(Passport.id.desc())).scalars()
+              if services.published_version(p)]
+    form.passport_id.choices = [(p.id, p.lot.code) for p in terbit]
+    if request.method == "GET" and request.args.get("p"):
+        form.passport_id.data = request.args.get("p", type=int)
+
+    if form.validate_on_submit():
+        passport = db.session.get(Passport, form.passport_id.data)
+        try:
+            services.report_flag(passport, current_user, FlagSection[form.section.data], form.report_note.data)
+        except ServiceError as e:
+            flash(str(e), "danger")
+        else:
+            flash("Penanda terkirim. Admin akan memeriksanya.", "success")
+            return redirect(url_for("staf.penanda"))
+
+    milik_saya = db.session.execute(
+        db.select(PassportFlag).where(PassportFlag.reported_by == current_user.id).order_by(PassportFlag.id.desc())
+    ).scalars().all()
+    return render_template("staf/penanda.html", form=form, milik_saya=milik_saya, ada_passport=bool(terbit))

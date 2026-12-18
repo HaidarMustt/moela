@@ -64,3 +64,17 @@ class PenggunaForm(FlaskForm):
 
 class AktifForm(FlaskForm):
     submit = SubmitField("Ubah status")
+
+
+
+# ---------- Passport ----------
+class TerbitForm(FlaskForm):
+    change_note = TextAreaField("Catatan perubahan", validators=[Optional(), Length(max=500)])
+    submit = SubmitField("Terbitkan")
+
+
+class KeputusanForm(FlaskForm):
+    status = SelectField("Keputusan", choices=[("OPEN", "Buka (sembunyikan bagian ini)"), ("REJECTED", "Tolak"),
+                                               ("RESOLVED", "Selesaikan")])
+    note = StringField("Catatan", validators=[DataRequired("Tulis catatan keputusan."), Length(max=300)])
+    submit = SubmitField("Simpan keputusan")

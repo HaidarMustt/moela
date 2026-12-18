@@ -311,3 +311,147 @@ def set_user_active(target, admin, active):
     target.is_active = active
     db.session.commit()
     return target
+
+
+
+
+# ---------- Coffee Passport ----------
+
+# Kunci yang TIDAK BOLEH ada di snapshot. Dicek setiap kali terbit.
+KUNCI_RAHASIA = {"price_per_kg_idr", "process_cost_idr", "price_idr", "hpp", "margin", "cost", "farmer_name"}
+
+
+def _cek_bersih(data):
+    """Telusuri seluruh isi snapshot dan pastikan tidak ada data biaya atau nama petani."""
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if k in KUNCI_RAHASIA:
+                raise ServiceError(f"Snapshot berisi data rahasia ({k}).")
+            _cek_bersih(v)
+    elif isinstance(data, list):
+        for v in data:
+            _cek_bersih(v)
+
+
+def build_snapshot(lot):
+    """Isi Passport yang akan dilihat konsumen. Cuma data yang boleh publik."""
+    from . import flavor
+    rantai = trace(lot)
+    ceri = rantai[0]
+    kebun = [r.farm for r in ceri.receipts]
+    produk = lot.product
+    notes = produk.flavor_notes if produk else []
+
+    perjalanan = []
+    for l in rantai:
+        p = process_of(l)
+        tanggal = (p.process_date if p else l.harvest_date)
+        perjalanan.append({"stage": l.lot_type.value, "code": l.code, "method": p.method if p else None,
+                           "date": tanggal.isoformat() if tanggal else None, "kg": str(l.quantity_kg)})
+
+    tinggi = [k.altitude_min for k in kebun if k.altitude_min] + [k.altitude_max for k in kebun if k.altitude_max]
+    varietas = sorted({v.strip() for r in ceri.receipts for v in (r.varieties or r.farm.varieties or "").split(",") if v.strip()})
+    snapshot = {
+        "lot_code": lot.code,
+        "product": {"name": produk.name if produk else lot.code, "weight_g": produk.weight_g if produk else None,
+                    "description": {"id": produk.description_id if produk else "", "en": produk.description_en if produk else ""}},
+        "notes": flavor.describe(notes),
+        "colors": flavor.lot_colors(notes) if notes else ["#9a73b8", "#e5b40e", "#95b338"],
+        "origin": {
+            "regions": sorted({k.region for k in kebun}),
+            "groups": sorted({k.group_name for k in kebun if k.group_name}),
+            "farmer_count": len({k.id for k in kebun}),
+            "altitude": [min(tinggi), max(tinggi)] if tinggi else None,
+            "varieties": varietas,
+            "harvest_date": ceri.harvest_date.isoformat() if ceri.harvest_date else None,
+        },
+        "journey": perjalanan,
+        "package_count": lot.package_count,
+    }
+    _cek_bersih(snapshot)
+    return snapshot
+
+
+def published_version(passport):
+    from .models import VersionStatus
+    return next((v for v in passport.versions if v.status == VersionStatus.PUBLISHED), None)
+
+
+def publish_passport(lot, admin, change_note=None):
+    """Terbitkan Passport (versi 1) atau versi baru.
+    Versi baru wajib change_note, mengarsipkan versi lama, dan menyelesaikan penanda OPEN."""
+    from .models import FlagStatus, Passport, PassportVersion, VersionStatus
+    if admin.role != Role.ADMIN:
+        raise ServiceError("Cuma Admin yang boleh menerbitkan Passport.")
+    if lot.lot_type != LotType.PACKAGED or lot.status != LotStatus.VERIFIED:
+        raise ServiceError("Passport cuma untuk lot kemasan yang sudah diverifikasi.")
+
+    passport = db.session.execute(db.select(Passport).filter_by(lot_id=lot.id)).scalar_one_or_none()
+    lama = published_version(passport) if passport else None
+    if lama and not (change_note and change_note.strip()):
+        raise ServiceError("Tulis catatan perubahan untuk versi baru.")
+
+    snapshot = build_snapshot(lot)
+    try:
+        if passport is None:
+            passport = Passport(lot_id=lot.id, slug=lot.code.lower())
+            db.session.add(passport)
+            db.session.flush()
+        if lama:
+            lama.status = VersionStatus.ARCHIVED
+        nomor = max((v.version_no for v in passport.versions), default=0) + 1
+        versi = PassportVersion(passport_id=passport.id, version_no=nomor, status=VersionStatus.PUBLISHED,
+                                snapshot_json=snapshot, change_note=(change_note or "Terbit pertama").strip(),
+                                published_by=admin.id)
+        db.session.add(versi)
+        for f in passport.flags:
+            if f.status == FlagStatus.OPEN:
+                f.status = FlagStatus.RESOLVED
+                f.decided_by = admin.id
+                f.decided_at = now_wib()
+                f.decision_note = f"Diperbaiki di versi {nomor}."
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return versi
+
+
+def report_flag(passport, user, section, note):
+    """Staf melaporkan data Passport yang menurutnya salah."""
+    from .models import PassportFlag
+    if user.role != Role.STAF:
+        raise ServiceError("Penanda dilaporkan oleh Staf.")
+    if not published_version(passport):
+        raise ServiceError("Passport ini belum terbit.")
+    if not note or not note.strip():
+        raise ServiceError("Jelaskan apa yang salah.")
+    flag = PassportFlag(passport_id=passport.id, section=section, report_note=note.strip(), reported_by=user.id)
+    db.session.add(flag)
+    db.session.commit()
+    return flag
+
+
+def decide_flag(flag, admin, new_status, note):
+    """Admin memutuskan penanda: REPORTED -> OPEN/REJECTED, OPEN -> RESOLVED.
+    Selama OPEN, bagian Passport itu disembunyikan dari konsumen."""
+    from .models import FlagStatus
+    if admin.role != Role.ADMIN:
+        raise ServiceError("Cuma Admin yang boleh memutuskan penanda.")
+    boleh = {FlagStatus.REPORTED: {FlagStatus.OPEN, FlagStatus.REJECTED}, FlagStatus.OPEN: {FlagStatus.RESOLVED}}
+    if new_status not in boleh.get(flag.status, set()):
+        raise ServiceError(f"Penanda {flag.status.value} tidak bisa diubah jadi {new_status.value}.")
+    if not note or not note.strip():
+        raise ServiceError("Tulis catatan keputusan.")
+    flag.status = new_status
+    flag.decided_by = admin.id
+    flag.decided_at = now_wib()
+    flag.decision_note = note.strip()
+    db.session.commit()
+    return flag
+
+
+def hidden_sections(passport):
+    """Bagian Passport yang sedang disembunyikan karena penanda OPEN."""
+    from .models import FlagStatus
+    return {f.section.value for f in passport.flags if f.status == FlagStatus.OPEN}

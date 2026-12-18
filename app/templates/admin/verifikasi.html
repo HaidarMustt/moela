@@ -16,7 +16,7 @@
           <tr>
             <td class="font-mono">{{ lot.code }}</td>
             <td>{{ jenis_lot(lot.lot_type) }}</td>
-            <td class="text-end">{{ lot.quantity_kg }} kg</td>
+            <td class="text-end">{{ lot.quantity_kg|kg }}</td>
             <td>{{ lot.creator.full_name }}</td>
             <td class="text-end"><a class="btn btn-primary btn-sm" href="{{ url_for('admin.lot_detail', code=lot.code) }}">Periksa</a></td>
           </tr>
