@@ -46,8 +46,6 @@ Setiap lot lahir sebagai **DRAFT** dan baru bisa dipakai tahap berikutnya setela
 
 ## Coba sendiri
 
-Demo langsung: *(isi dengan alamat deploy setelah [panduan deploy](docs/deploy-pythonanywhere.md) dijalankan)*. Akun contoh tertulis di halaman login demo.
-
 Di laptop:
 
 ```bash
