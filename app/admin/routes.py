@@ -72,14 +72,12 @@ def verifikasi():
 def lots():
     jenis = request.args.get("jenis")
     status = request.args.get("status")
-    q = db.select(Lot).order_by(Lot.id.desc())
-    if jenis in LotType.__members__:
-        q = q.where(Lot.lot_type == LotType[jenis])
-    if status in LotStatus.__members__:
-        q = q.where(Lot.status == LotStatus[status])
-    daftar = [(lot, services.available_kg(lot), ringkasan_biaya(lot)) for lot in db.session.execute(q).scalars()]
-    return render_template("admin/lots.html", daftar=daftar, jenis=jenis, status=status,
-                           LotType=LotType, LotStatus=LotStatus)
+    kode = request.args.get("kode", "").strip()
+    halaman = services.daftar_lot(jenis, status, kode, request.args.get("hal", 1, type=int))
+    stok = services.available_kg_many(halaman.items)
+    daftar = [(lot, stok[lot.id], ringkasan_biaya(lot)) for lot in halaman.items]
+    return render_template("admin/lots.html", daftar=daftar, halaman=halaman, jenis=jenis, status=status,
+                           kode=kode, LotType=LotType, LotStatus=LotStatus)
 
 
 @bp.route("/lot/<code>")

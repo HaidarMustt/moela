@@ -83,6 +83,8 @@ ruff check .       # lint
 
 **Keamanan dasar:** CSRF aktif di semua form, pesan login salah dibuat sama untuk username dan sandi, tujuan `next` dibatasi ke dalam situs sendiri, percobaan login gagal dibatasi per IP, cookie `HttpOnly` dan `SameSite=Lax`, dan `ProductionConfig` menolak start tanpa `SECRET_KEY` yang kuat.
 
+**Daftar lot tetap ringan walau datanya banyak.** Daftar lot Admin dan Staf dibagi 25 per halaman dan bisa dicari pakai potongan kode lot (`pan-2026-01` ketemu `PAN-2026-010` sampai `019`). Stok semua lot di satu halaman dihitung dalam **satu query** (`available_kg_many`), bukan satu query per baris. Versi paket di `requirements.txt` dikunci supaya yang terpasang di server sama dengan yang dites di CI.
+
 **Waktu memakai WIB.** Tanggal "hari ini" dihitung dari WIB, bukan dari zona waktu server, supaya validasi tanggal tidak bergeser di server luar negeri.
 
 ## Model data
