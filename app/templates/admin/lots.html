@@ -1,5 +1,5 @@
 {% extends "internal.html" %}
-{% from "_macros.html" import status_lot, jenis_lot %}
+{% from "_macros.html" import status_lot, jenis_lot, navigasi_halaman %}
 
 {% block title %}Lot dan proses · Admin Moela{% endblock %}
 {% block nav %}{% include "admin/_nav.html" %}{% endblock %}
@@ -8,6 +8,7 @@
 
 {% block content %}
 <form method="get" class="d-flex flex-wrap gap-2 mb-3">
+  <input type="search" name="kode" value="{{ kode }}" class="form-control w-auto font-mono" placeholder="Cari kode lot" aria-label="Cari kode lot" maxlength="20">
   <select name="jenis" class="form-select w-auto" aria-label="Jenis lot">
     <option value="">Semua jenis</option>
     {% for t in LotType %}<option value="{{ t.name }}" {{ 'selected' if jenis == t.name }}>{{ jenis_lot(t) }}</option>{% endfor %}
@@ -17,6 +18,7 @@
     {% for s in LotStatus %}<option value="{{ s.name }}" {{ 'selected' if status == s.name }}>{{ s.value|title }}</option>{% endfor %}
   </select>
   <button class="btn btn-outline-primary" type="submit">Saring</button>
+  {% if jenis or status or kode %}<a class="btn btn-link" href="{{ url_for('admin.lots') }}">Hapus saringan</a>{% endif %}
 </form>
 
 <div class="card p-3">
@@ -39,5 +41,6 @@
       </tbody>
     </table>
   </div>
+  {{ navigasi_halaman(halaman, "admin.lots", jenis, status, kode) }}
 </div>
 {% endblock %}

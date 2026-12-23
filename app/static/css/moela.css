@@ -68,6 +68,18 @@ a {
   --bs-btn-active-color: #fff;
 }
 
+/* Navigasi halaman daftar lot, warna navy seperti tombol */
+.pagination {
+  --bs-pagination-color: var(--moela-navy);
+  --bs-pagination-hover-color: var(--moela-navy);
+  --bs-pagination-focus-color: var(--moela-navy);
+  --bs-pagination-border-color: var(--moela-line);
+  --bs-pagination-hover-border-color: var(--moela-line);
+  --bs-pagination-active-bg: var(--moela-navy);
+  --bs-pagination-active-border-color: var(--moela-navy);
+  --bs-pagination-focus-box-shadow: 0 0 0 0.2rem rgba(43, 47, 94, 0.2);
+}
+
 .form-control,
 .form-select {
   border-color: var(--moela-line);

@@ -23,8 +23,9 @@ def lot_siap_diproses(process_type):
     jenis = services.PROCESS_FLOW[process_type][0]
     lots = db.session.execute(
         db.select(Lot).where(Lot.lot_type == jenis, Lot.status == LotStatus.VERIFIED).order_by(Lot.code)
-    ).scalars()
-    return [(lot, services.available_kg(lot)) for lot in lots if services.available_kg(lot) > 0]
+    ).scalars().all()
+    stok = services.available_kg_many(lots)  # satu query untuk semua lot, bukan satu per lot
+    return [(lot, stok[lot.id]) for lot in lots if stok[lot.id] > 0]
 
 
 @bp.route("/")
@@ -111,14 +112,12 @@ def catat_proses():
 def lots():
     jenis = request.args.get("jenis")
     status = request.args.get("status")
-    q = db.select(Lot).order_by(Lot.id.desc())
-    if jenis in LotType.__members__:
-        q = q.where(Lot.lot_type == LotType[jenis])
-    if status in LotStatus.__members__:
-        q = q.where(Lot.status == LotStatus[status])
-    daftar = [(lot, services.available_kg(lot)) for lot in db.session.execute(q).scalars()]
-    return render_template("staf/lots.html", daftar=daftar, jenis=jenis, status=status,
-                           LotType=LotType, LotStatus=LotStatus)
+    kode = request.args.get("kode", "").strip()
+    halaman = services.daftar_lot(jenis, status, kode, request.args.get("hal", 1, type=int))
+    stok = services.available_kg_many(halaman.items)
+    daftar = [(lot, stok[lot.id]) for lot in halaman.items]
+    return render_template("staf/lots.html", daftar=daftar, halaman=halaman, jenis=jenis, status=status,
+                           kode=kode, LotType=LotType, LotStatus=LotStatus)
 
 
 @bp.route("/lot/<code>", methods=["GET", "POST"])

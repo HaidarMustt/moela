@@ -41,3 +41,37 @@
     {% endfor %}
   </ol>
 {%- endmacro %}
+
+{# Navigasi halaman untuk daftar lot. halaman = hasil services.daftar_lot(), saringan ikut dibawa di tiap link. #}
+{% macro navigasi_halaman(halaman, endpoint, jenis, status, kode) -%}
+  {% set saring = {} %}
+  {% if jenis %}{% set _ = saring.update(jenis=jenis) %}{% endif %}
+  {% if status %}{% set _ = saring.update(status=status) %}{% endif %}
+  {% if kode %}{% set _ = saring.update(kode=kode) %}{% endif %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+    <p class="small text-secondary mb-0">
+      {% if halaman.total %}Menampilkan {{ halaman.first }}–{{ halaman.last }} dari {{ halaman.total }} lot{% else %}0 lot{% endif %}
+    </p>
+    {% if halaman.pages > 1 %}
+      <nav aria-label="Halaman daftar lot">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {{ 'disabled' if not halaman.has_prev }}">
+            <a class="page-link" href="{{ url_for(endpoint, hal=halaman.prev_num, **saring) if halaman.has_prev else '#' }}" aria-label="Sebelumnya">&lsaquo;</a>
+          </li>
+          {% for n in halaman.iter_pages(left_edge=1, left_current=1, right_current=1, right_edge=1) %}
+            {% if n is none %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% elif n == halaman.page %}
+              <li class="page-item active" aria-current="page"><span class="page-link">{{ n }}</span></li>
+            {% else %}
+              <li class="page-item"><a class="page-link" href="{{ url_for(endpoint, hal=n, **saring) }}">{{ n }}</a></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {{ 'disabled' if not halaman.has_next }}">
+            <a class="page-link" href="{{ url_for(endpoint, hal=halaman.next_num, **saring) if halaman.has_next else '#' }}" aria-label="Berikutnya">&rsaquo;</a>
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
+  </div>
+{%- endmacro %}

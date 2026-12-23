@@ -108,6 +108,52 @@ def available_kg(lot):
     return Decimal(lot.quantity_kg) - Decimal(str(terpakai))
 
 
+def available_kg_many(lots):
+    """Stok tersedia untuk banyak lot sekaligus, dalam SATU query.
+
+    Hasilnya sama dengan memanggil available_kg() per lot, tapi tidak perlu satu
+    query per baris. Dipakai di daftar lot supaya halaman tetap cepat walau
+    lotnya sudah ratusan. Hasil: {lot.id: Decimal}."""
+    lots = list(lots)
+    if not lots:
+        return {}
+    terpakai = dict(db.session.execute(
+        db.select(Process.source_lot_id, func.sum(Process.input_kg))
+        .where(Process.source_lot_id.in_([lot.id for lot in lots]), Process.status == ProcessStatus.ACTIVE)
+        .group_by(Process.source_lot_id)
+    ).all())
+    return {lot.id: Decimal(lot.quantity_kg) - Decimal(str(terpakai.get(lot.id, 0))) for lot in lots}
+
+
+# ---------- Daftar lot (saring, cari, halaman) ----------
+
+LOT_PER_HALAMAN = 25
+
+
+def daftar_lot(jenis=None, status=None, kode=None, halaman=1, per_halaman=LOT_PER_HALAMAN):
+    """Daftar lot terbaru dulu, dengan saringan jenis, status, dan potongan kode lot.
+
+    Nilai saringan yang tidak dikenal diabaikan, jadi aman dipakai langsung dari
+    query string. Hasilnya objek Pagination dari Flask-SQLAlchemy (.items, .pages,
+    .page, .total, .has_next, .has_prev). Halaman di luar jangkauan dikembalikan
+    ke halaman terakhir, bukan error."""
+    q = db.select(Lot).order_by(Lot.id.desc())
+    if jenis in LotType.__members__:
+        q = q.where(Lot.lot_type == LotType[jenis])
+    if status in LotStatus.__members__:
+        q = q.where(Lot.status == LotStatus[status])
+    kode = (kode or "").strip().upper()
+    if kode:
+        # autoescape: tanda % dan _ dari pengguna dibaca sebagai huruf biasa, bukan wildcard
+        q = q.where(Lot.code.contains(kode, autoescape=True))
+
+    halaman = max(halaman or 1, 1)
+    hasil = db.paginate(q, page=halaman, per_page=per_halaman, error_out=False)
+    if hasil.pages and halaman > hasil.pages:
+        hasil = db.paginate(q, page=hasil.pages, per_page=per_halaman, error_out=False)
+    return hasil
+
+
 # ---------- Hak ubah ----------
 
 def can_edit(lot, user):
